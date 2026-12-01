@@ -27,4 +27,14 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> addCategory(CategoriesCompanion category) =>
       into(categories).insert(category);
+
+  /// Id kategori bernama [name]; dibuat kalau belum ada.
+  ///
+  /// Pencocokan lewat [findCategoryByName] supaya "sembako" dan "Sembako"
+  /// tidak jadi dua kategori (ADR-038).
+  Future<int> findOrCreateCategory(String name) async {
+    final existing = await findCategoryByName(name);
+    if (existing != null) return existing.id;
+    return addCategory(CategoriesCompanion.insert(name: name));
+  }
 }

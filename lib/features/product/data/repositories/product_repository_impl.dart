@@ -6,6 +6,7 @@ import 'package:henshin/features/product/data/model/product_model.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/product_import.dart';
 import '../../domain/repositories/product_repository.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
@@ -57,13 +58,7 @@ class ProductRepositoryImpl implements ProductRepository {
     }
 
     try {
-      final existing = await _categoryDao.findCategoryByName(trimmed);
-      if (existing != null) return Right(existing.id);
-      return Right(
-        await _categoryDao.addCategory(
-          CategoriesCompanion.insert(name: trimmed),
-        ),
-      );
+      return Right(await _categoryDao.findOrCreateCategory(trimmed));
     } catch (e) {
       return Left(DatabaseFailure('Gagal menyimpan kategori: $e'));
     }
@@ -232,6 +227,70 @@ class ProductRepositoryImpl implements ProductRepository {
       return const Right(null);
     } catch (e) {
       return Left(DatabaseFailure('Gagal mencatat koreksi stok: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ImportSummary>> importProducts(
+    List<ImportProductRow> rows,
+  ) async {
+    if (rows.isEmpty) {
+      return const Left(
+        ValidationFailure('Tidak ada baris valid untuk diimpor'),
+      );
+    }
+
+    // Divalidasi lebih dulu supaya kesalahan data tidak membuka transaksi.
+    for (final row in rows) {
+      final invalid = _validate(
+        name: row.name,
+        price: row.price,
+        costPrice: row.costPrice,
+        stock: row.stock,
+        lowStockThreshold: row.lowStockThreshold,
+      );
+      if (invalid != null) {
+        return Left(
+          ValidationFailure('Baris ${row.rowNumber}: ${invalid.message}'),
+        );
+      }
+    }
+
+    try {
+      final ids = await _productDao.runInTransaction(() async {
+        final added = <int>[];
+        for (final row in rows) {
+          final categoryName = row.categoryName.trim().isEmpty
+              ? 'Umum'
+              : row.categoryName.trim();
+          // Dicari-atau-dibuat di dalam transaksi: kalau insert produk gagal,
+          // kategori baru ikut dibatalkan (ADR-038).
+          final categoryId = await _categoryDao.findOrCreateCategory(
+            categoryName,
+          );
+
+          added.add(
+            await _productDao.addProduct(
+              ProductModel.toInsertCompanion(
+                NewProduct(
+                  name: row.name.trim(),
+                  price: row.price,
+                  costPrice: row.costPrice,
+                  stock: row.stock,
+                  lowStockThreshold: row.lowStockThreshold,
+                  categoryId: categoryId,
+                  barcode: _blankToNull(row.barcode),
+                ),
+              ),
+            ),
+          );
+        }
+        return added;
+      });
+
+      return Right(ImportSummary(addedCount: ids.length));
+    } catch (e) {
+      return Left(_mapWriteError(e, 'mengimpor'));
     }
   }
 

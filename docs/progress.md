@@ -1,7 +1,7 @@
 # Progress Henshin POS
 
 Status eksekusi `docs/implementasi.md`. Diperbarui 2026-12-01 (langkah 1–15 selesai; kategori produk; desain v2
-D1–D9 — sembilan dari sembilan, selesai; impor Excel — dua dari tujuh tiket
+D1–D9 — sembilan dari sembilan, selesai; impor Excel — empat dari tujuh tiket
 selesai).
 
 Keputusan arsitektur yang diambil selama eksekusi dicatat terpisah di
@@ -47,7 +47,7 @@ dari sembilan**, jadi seluruh aplikasi sekarang berdiri di desain v2 dan tidak
 ada lagi layar yang tertinggal di v1. Dua dokumen rencana itu kini keduanya
 habis. Pekerjaan berikutnya yang sudah punya rencana tertulis adalah **impor
 produk dari Excel** — spec + tujuh tiket di `.scratch/import-produk-excel/`,
-dua tiket selesai, lima menunggu.
+empat tiket selesai, tiga menunggu.
 
 Sejak D2 isi `docs/implementasi.md` sudah tidak menggambarkan susunan layar
 aplikasi: Dasbor (langkah 12) dibuang dan Kasir (langkah 6) pindah jadi tab
@@ -57,7 +57,7 @@ sejak D8 laporan langkah 12 berubah dua kali: presetnya `Hari ini / 7 hari /
 Bulan ini` (bukan 30 hari bergulir, ADR-056) dan **laba kotor sekarang
 ber-PIN** (ADR-057) — angka yang di langkah 12 terbuka begitu layar dibuka.
 
-**Verifikasi saat ini:** 210 tes lolos, `flutter analyze` bersih. Sejak D9
+**Verifikasi saat ini:** 232 tes lolos, `flutter analyze` bersih. Sejak D9
 `flutter test` tanpa argumen akhirnya jalan — template counter bawaan yang
 membuatnya gagal sejak awal proyek sudah dihapus.
 
@@ -847,13 +847,13 @@ angka dengan `Opacity` atau warna transparan lolos mata tapi gagal di tes itu
 
 ---
 
-## Impor produk Excel (di luar langkah rencana) — tiket 01–02
+## Impor produk Excel (di luar langkah rencana) — tiket 01–04
 
 Diminta pemilik 2026-12-01: daftar produknya sudah rapi di spreadsheet, dan
 menginput satu per satu lewat form terlalu lama untuk ratusan produk. Spec dan
-tujuh tiket ada di `.scratch/import-produk-excel/`. **Dua tiket pertama selesai
-dan diverifikasi hari yang sama; lima sisanya belum dikerjakan.** Tiket 03–07
-masih `ready-for-agent`.
+tujuh tiket ada di `.scratch/import-produk-excel/`. **Empat tiket pertama selesai
+dan diverifikasi hari yang sama; tiket 05–07 masih `ready-for-agent`.** Parser
+dan jalur impor sudah ada, tapi belum ada layar yang memanggilnya — itu tiket 06.
 
 **Tiket 01 — aturan lama diganti.** Fitur ini membalik dua keputusan yang
 tertulis: PRD §1.4 (impor di dalam aplikasi = out-of-scope) dan PRD baris 264
@@ -883,6 +883,63 @@ baru: tiket 02 hanya menuntut tes restore yang ada tetap hijau, dan
 `RestoreAction` memang belum punya tes. Jumlah tes tetap **210**. `flutter
 analyze` bersih.
 
+**Tiket 03 — pembaca `.xlsx`.** `ProductXlsxParser.parse(Uint8List)`
+mengembalikan `Either<Failure, ParsedProductFile>`: baris yang lolos plus galat
+per nomor baris, sehingga satu baris salah tidak membatalkan baris lainnya.
+Fungsi ini murni — tanpa file, database, platform, atau UI — jadi kalau batas 5
+MB dinaikkan ia bisa dipindah ke isolate tanpa mengubah pemanggilnya.
+
+Dua tingkat kegagalan dibedakan dengan sengaja (ADR-064). Kolom wajib (`Nama`,
+`Harga Jual`) yang hilang, file rusak, atau melewati batas 5 MB / 2.000 baris
+menolak **seluruh file**: tanpa header yang dikenali isi file tidak bisa
+ditafsirkan sama sekali. Sebaliknya, nilai yang salah di satu baris hanya
+menggugurkan baris itu dan dilaporkan dengan nomor baris asli yang dilihat
+pemilik di Excel — baris kosong tetap memakan nomor, jadi nomor 3 di laporan
+memang nomor 3 di spreadsheet. Header tidak peka kapitalisasi dan spasi
+berlebih, kolom asing diabaikan, header kembar memakai yang paling kiri.
+
+Uang dibaca sebagai rupiah Indonesia: `Rp 10.000` dan `10.000` sama-sama
+`10000`, sedangkan `10.000,50` **ditolak**, bukan dibulatkan (ADR-063). Sel
+angka Excel diterima selama bulat; sel rumus memakai nilai cache dan ditolak
+kalau cache-nya tidak ada.
+
+**Pilihan paket: `excel_plus 2.29.3`.** Dua kandidat yang disebut tiket tidak
+bisa dipakai. `xlsx` sudah tidak ada di pub.dev. `excel` 4.0.6 menahan `xml <7`
+sementara `pdf` 3.13.1 menuntut `xml ^7.0.1`, jadi memasangnya berarti
+menurunkan `pdf` — struk PDF ikut jadi taruhannya. `spreadsheet_decoder`
+terkurung di `xml ^6.5.0`, sama saja. `excel_plus` adalah fork aktif (rilis
+November 2026, 160/160 poin pub, 77 like) yang sudah memakai `xml ^7.0.1`;
+`xml` proyek tetap 7.0.1 dan `pdf` tidak disentuh. Context7 hanya menemukan
+pembungkus Java Apache POI bernama sama, jadi API-nya diverifikasi ke sumber
+paket terpasang, bukan dari ingatan (ADR-062).
+
+**Tiket 04 — impor atomik.** `ImportProducts` memanggil operasi batch baru
+`ProductRepository.importProducts`. Implementasinya membuka **satu** transaksi
+Drift: validasi bentuk baris dijalankan lebih dulu (supaya berkas yang jelas
+salah tidak sempat mengunci database), kategori dicari-atau-dibuat **di dalam**
+transaksi, lalu tiap produk ditulis lewat `ProductDao.addProduct` — jalur stok
+awal yang sudah mencatat ledger, jadi tidak ada jalan kedua untuk mengubah
+stok. Kegagalan di tengah membatalkan produk, ledger, **dan** kategori baru
+sekaligus (ADR-065), yang diuji dengan barcode kembar di baris kedua.
+
+Satu keputusan pemilik 2026-12-01: produk berstok awal **0 tetap diimpor**;
+yang tidak ditulis hanya baris `stock_movements`, karena menambah 0 bukan
+perubahan stok (ADR-011) dan menulis `in 0` akan membuat impor berbeda dari form
+manual. Kalimat tiket 04 yang semula "tepat satu baris per produk" sudah
+dikoreksi di tiketnya (ADR-066).
+
+`ImportSummary.skipped` sudah ada di domain tapi masih selalu kosong; isinya
+baru terisi aturan barcode kembar di tiket 05. Dua `_FakeProductRepository` yang
+disebut tiket **tidak perlu diubah** — keduanya `extends Fake`, jadi penambahan
+method di interface tidak memecahkannya, dan `flutter analyze` membuktikannya.
+
+**Verifikasi.** Tiket 03–04 diverifikasi pemilik 2026-12-01 lewat kode dan
+keluaran tes; belum ada uji di HP karena layar impornya baru dibuat di tiket 06.
+`flutter analyze` bersih dan seluruh suite hijau: **232 tes** — 210 sebelumnya +
+17 tes parser murni (`product_xlsx_parser_test.dart`, membangun file `.xlsx`
+sungguhan di memori) + 5 tes Drift in-memory (`import_products_test.dart`),
+dihitung dari `flutter test`, bukan perkiraan.
+
 **Keputusan teknis yang perlu diingat.** `file_picker` 13.3.2 mengekspos
 **static** `FilePicker.pickFile()` yang mengembalikan `PlatformFile?`, bukan
 `FilePicker.platform.pickFiles()` seperti versi lama — diverifikasi ke sumber
@@ -908,7 +965,7 @@ Lihat ADR-060 dan ADR-061.
 | Barcode yang beda hanya nol di depan tidak dicocokkan | Kemasan UPC-A mencetak 12 digit sementara scanner bisa melaporkannya sebagai EAN-13 dengan nol tambahan. Pencocokan longgar sengaja ditolak: dua produk yang beda hanya nol di depan akan saling tertukar (ADR-044) |
 | Produk yang pernah terjual tidak bisa dihapus selamanya | Hanya bisa dinonaktifkan: hilang dari kasir, tetap di daftar produk. Void tidak membebaskannya. Kalau daftarnya jadi penuh, yang dibutuhkan fitur "sembunyikan dari daftar produk", bukan hapus (ADR-045) |
 | Nama kategori tidak bisa dihapus atau diganti dari dalam aplikasi | Disengaja (ADR-038): salah ketik hilang dari layar begitu produknya dipindah, tapi barisnya menumpuk di DB selamanya. Diterima karena tidak ada laporan yang membacanya |
-| Kategori bisa lahir tanpa produk | Kalau penyimpanan produk gagal setelah kategorinya dibuat, kategori itu tetap ada. Sengaja tidak dibungkus satu transaksi karena tab kosong tidak pernah ditampilkan (ADR-038) |
+| Kategori bisa lahir tanpa produk | Kalau penyimpanan produk gagal setelah kategorinya dibuat, kategori itu tetap ada — jalur form. Impor Excel sudah membungkus kategori + produk dalam satu transaksi (ADR-065). Jalur form sengaja tidak diseragamkan karena tab kosong tidak pernah ditampilkan (ADR-038) |
 | `lower()` SQLite hanya melipat ASCII | "Café" dan "café" masih bisa jadi dua kategori. Ditandai `shortcut:` di `CategoryDao` (ADR-038) |
 | "Keranjang bertahan saat pindah tab" tidak dijaga tes otomatis | Yang menentukan bukan isi `CartBloc` tapi posisi providernya di widget tree (ADR-048). Tes bloc untuk itu hanya akan menguji ulang `flutter_bloc`, jadi ini terverifikasi manual saja |
 | Field uang diterima tidak memakai pemisah ribuan | Tombol cepat mengisi `50000`, bukan `50.000`. Pengelompokan saat mengetik butuh `TextInputFormatter` sendiri; ditandai `shortcut:` di `payment_screen.dart` |
@@ -935,3 +992,9 @@ Lihat ADR-060 dan ADR-061.
 | `BackupReminder` dan baris "Backup data" belum punya tes widget | Logikanya teruji di 14 tes repository + entity; banner dan badge hanya terverifikasi manual (ADR-012) |
 | `FilePick.readBytes` belum punya pemanggil | Ditulis di tiket 02 untuk impor (tiket 06). Belum pernah dieksekusi di HP, jadi perilakunya pada berkas besar belum terbukti |
 | Aturan ekstensi dan pesan penolakan `FilePick` hanya terverifikasi manual | Mengujinya butuh fake `FilePickerPlatform` + widget test (ADR-012). Ditunda ke tiket 06, bersama alur impor yang jadi pemakai pertama |
+| Impor hanya membaca sheet pertama | Sheet lain diabaikan **tanpa pesan**, jadi data yang tercecer di sheet kedua akan "hilang" diam-diam. Sesuai spec, tapi kalau pemilik mengalaminya yang dibutuhkan pemilih sheet, bukan pembacaan semua sheet diam-diam (ADR-064) |
+| `excel_plus` adalah fork pihak ketiga | Fork aktif dan skornya penuh, tapi bukan `excel` resmi. Kalau berhenti dirawat, migrasi hanya menyentuh satu berkas (`product_xlsx_parser.dart`) — itu memang alasan parser dipisah (ADR-062) |
+| Barcode kembar **di dalam satu file** menggagalkan seluruh impor | Penanganan "lewati dan laporkan" baru tiket 05. Hari ini dua baris dengan barcode sama → rollback penuh, dan pesannya tidak menyebut nomor baris karena gagalnya di `UNIQUE` index, bukan di parser (ADR-065) |
+| `ImportSummary.skipped` belum pernah berisi | Terpasang di domain sejak tiket 04 tapi hanya diisi tiket 05. Jangan dipakai untuk menampilkan "dilewati" sebelum itu |
+| Sel rumus tanpa nilai cache ditolak | Spreadsheet hasil generator (mis. openpyxl tanpa `data_only`) tidak menyimpan hasil hitung. Pesannya menyebut ini, tapi pemilik tetap harus mengganti kolom harga berisi rumus dengan angka |
+| Seluruh file impor dibaca ke memori | Batas 5 MB yang dijaga, dan parser menerima `Uint8List` karena `FilePick.readBytes` sudah begitu. Kalau batasnya dinaikkan, parser perlu streaming atau isolate (ADR-064) |

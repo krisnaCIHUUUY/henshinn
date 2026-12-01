@@ -12,7 +12,9 @@ Penutupan langkah sesuai `AGENTS.md` §5.
   ditebak dari kode:
   - barcode duplikat diperlakukan sebagai *lewati*, bukan *update*;
   - impor hanya INSERT — tidak pernah UPDATE atau DELETE produk yang ada;
-  - pilihan paket pembaca `.xlsx` beserta alasannya.
+  - pilihan paket pembaca `.xlsx` beserta alasannya;
+  - stok awal 0 tidak menulis baris `stock_movements` — klarifikasi ADR-011,
+    berlaku untuk impor maupun pembuatan produk manual.
   Ambil nomor urut berikutnya yang masih kosong; jangan menomori ulang ADR lama.
 - **`docs/progress.md`** diperbarui di semua bagian yang basi, bukan hanya
   bagian baru: tanggal "Diperbarui", baris tabel ringkasan, kalimat

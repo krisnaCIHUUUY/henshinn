@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import '../entities/product.dart';
+import '../entities/product_import.dart';
 import '../../../../core/errors/failures.dart';
 
 abstract class ProductRepository {
@@ -48,4 +49,13 @@ abstract class ProductRepository {
     int newStock, {
     String? note,
   });
+
+  /// Menambahkan banyak produk hasil impor Excel dalam **satu** transaksi.
+  ///
+  /// Kategori dicari-atau-dibuat di transaksi yang sama, dan setiap produk
+  /// ditulis lewat jalur stok awal yang mencatat `stock_movements`. Kalau satu
+  /// baris gagal, tidak ada produk maupun ledger yang tertinggal.
+  Future<Either<Failure, ImportSummary>> importProducts(
+    List<ImportProductRow> rows,
+  );
 }

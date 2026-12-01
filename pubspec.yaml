@@ -59,6 +59,11 @@ dependencies:
   fl_chart: ^1.3.0
   file_picker: ^13.3.2
   sqlite3: ^3.9.0
+  # Pembaca .xlsx untuk impor produk (tiket 03). Paket `xlsx` tidak ada di
+  # pub.dev, dan `excel` 4.0.6 menahan xml <7 sementara `pdf` butuh xml ^7.
+  # `excel_plus` adalah fork yang aktif (Nov 2026, 160/160 poin pub) dan sudah
+  # memakai xml ^7.
+  excel_plus: ^2.29.3
 
 dev_dependencies:
   flutter_test:
