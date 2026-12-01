@@ -1551,3 +1551,78 @@ menulisnya berarti menguji ulang Material. Penggantinya aturan di atas.
 
 Cross-link: ADR-046 (lapisan token v2; `primaryPressed` lahir di sana tanpa
 pemakai sampai D9).
+
+---
+
+## ADR-060 — Pemilihan berkas lewat satu `FilePick`, dan filter ekstensi picker tidak dipercaya
+
+**Keputusan.** Semua pemilihan berkas di aplikasi lewat `FilePick.pick()`:
+membuka pemilih, memeriksa ekstensi bila pemanggil menyebutkannya, dan
+menampilkan pesan penolakan. Restore memanggilnya tanpa daftar ekstensi; impor
+produk memanggilnya dengan `['xlsx']`.
+
+**Kenapa.** `allowedExtensions` di `file_picker` hanya berlaku untuk
+`FileType.custom`, dan di Android filternya dijalankan oleh file explorer bawaan
+HP yang sering mengabaikannya. Menyaring hanya lewat picker tidak pernah cukup:
+berkas yang salah tetap bisa terpilih. Kalau pemeriksaan itu ditulis di tiap
+pemanggil, aturan yang sama akan berbeda diam-diam suatu saat.
+
+**Konsekuensi yang diterima.**
+- Helper hanya menolak **lebih awal**; ia tidak menggantikan validasi isi.
+  Restore tetap menyerahkan berkas ke `BackupRepository.validate`, dan impor
+  tetap memeriksa header serta isi spreadsheet.
+- Restore sengaja **tidak** memakai `FilePick.readBytes`. Berkas backup bisa
+  besar dan ia menyalinnya ke disk lewat stream; membaca seluruhnya ke memori
+  hanya karena impor butuh bytes akan menaikkan puncak memori restore tanpa
+  manfaat.
+- Pesan penolakan hidup di helper karena helper-lah yang punya `BuildContext`.
+  Tanpa itu setiap pemanggil mengulang teks yang sama.
+
+**Batas.** Berkas tanpa ekstensi ditolak sebagai "bukan ekstensi yang
+diharapkan", bukan diteruskan lalu gagal di parser. Untuk impor itu yang
+diinginkan; kalau nanti ada berkas sah tanpa ekstensi, helper perlu menerima
+pengecualian eksplisit.
+
+Catatan API: `file_picker` 13.3.2 memakai **static** `FilePicker.pickFile()`
+yang mengembalikan `PlatformFile?`. Bentuk lama `FilePicker.platform.pickFiles()`
+masih ada di banyak contoh di internet dan di paket lain, jadi jangan
+menyalinnya tanpa memeriksa sumber paket.
+
+Cross-link: ADR-012 (kenapa helper ini belum bertes), ADR-028 (pola helper
+statis, bukan bloc baru), ADR-040 (validasi isi berkas backup, yang tetap jadi
+tempat aturan sebenarnya).
+
+---
+
+## ADR-061 — Impor produk dari Excel diizinkan; impor transaksi dan ekspor Excel tetap dilarang
+
+**Keputusan.** PRD §1.4 tidak lagi menyatakan impor di dalam aplikasi sebagai
+out-of-scope, dan `AGENTS.md` §6 tidak lagi melarang `in-app CSV import`. Impor
+**produk** dari berkas Excel di dalam aplikasi diizinkan, dengan aturan di
+`.scratch/import-produk-excel/spec.md`. Yang tetap dilarang: impor transaksi atau
+penyesuaian stok, dan ekspor Excel (FR-15).
+
+**Kenapa.** Pemilik sudah menyusun daftar produknya di spreadsheet dan menilai
+input manual satu per satu terlalu lambat untuk ratusan produk. Keputusan lama —
+developer menulis script seed sekali pakai — hanya masuk akal kalau data
+dimasukkan oleh developer, bukan oleh pemilik di tokonya sendiri.
+
+**Konsekuensi yang diterima.**
+- Impor hanya INSERT. Produk yang sudah ada tidak pernah diubah atau dihapus
+  dari berkas, termasuk saat barcode-nya kembar: baris itu dilewati dan
+  dilaporkan, bukan menimpa (ADR-009, ADR-045).
+- Impor menulis harga modal, jadi gerbang PIN ikut berlaku (ADR-007).
+- Script seed tetap ada untuk data demo; ia tidak dihapus dan tidak digantikan
+  (ADR-005).
+- Larangan impor transaksi dan penyesuaian stok dipertahankan supaya fitur ini
+  tidak jadi pintu masuk untuk menyunting riwayat penjualan.
+
+**Batas.** Saat ADR ini ditulis baru tiket 01–02 yang selesai. Sisa aturannya —
+barcode kembar dilewati, semua baris valid dalam satu transaksi, satu baris
+ledger stok per produk, batas 5 MB / 2.000 baris — ada di spec dan dikerjakan di
+tiket 03–07; ADR ini yang menjaga agar larangan lama tidak dipasang kembali
+sebelum itu selesai.
+
+Cross-link: ADR-005 (seed), ADR-009 dan ADR-045 (barcode dan produk terjual),
+ADR-011 (ledger stok), ADR-012 (seam pengujian), ADR-038 (kategori
+cari-atau-buat), ADR-060 (pemilihan berkas).

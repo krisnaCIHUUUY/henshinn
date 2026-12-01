@@ -131,5 +131,6 @@ impor hanya menambah.
 - Relasi ADR: 009 (barcode unique), 011 (ledger stok), 012 (seam pengujian), 028
   (pola panggil use case langsung), 038 (kategori find-or-create), 045 (produk
   terjual terkunci).
-- Langkah berikutnya setelah spec ini disetujui: `/to-tickets` untuk memecah
-  jadi ticket tracer-bullet.
+- Sudah dipecah jadi tujuh ticket di `issues/` (01–07) dan siap dikerjakan agent
+  satu per satu. Urutan pengerjaan: ambil tiket terbuka yang semua `Blocked by`-nya
+  sudah selesai, mulai dari nomor terkecil.

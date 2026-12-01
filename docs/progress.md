@@ -1,7 +1,8 @@
 # Progress Henshin POS
 
-Status eksekusi `docs/implementasi.md`. Diperbarui 2026-11-12 (langkah 1–15 selesai; kategori produk; desain v2
-D1–D9 — sembilan dari sembilan, selesai).
+Status eksekusi `docs/implementasi.md`. Diperbarui 2026-12-01 (langkah 1–15 selesai; kategori produk; desain v2
+D1–D9 — sembilan dari sembilan, selesai; impor Excel — dua dari tujuh tiket
+selesai).
 
 Keputusan arsitektur yang diambil selama eksekusi dicatat terpisah di
 `docs/keputusan-arsitektur.md`.
@@ -44,7 +45,9 @@ dicatat sebagai utang: impl cetak ESC/POS yang menunggu printer fisik
 teknis. `docs/implementasi_design.md` juga sudah tuntas: **D1–D9, sembilan
 dari sembilan**, jadi seluruh aplikasi sekarang berdiri di desain v2 dan tidak
 ada lagi layar yang tertinggal di v1. Dua dokumen rencana itu kini keduanya
-habis; pekerjaan berikutnya belum punya rencana tertulis.
+habis. Pekerjaan berikutnya yang sudah punya rencana tertulis adalah **impor
+produk dari Excel** — spec + tujuh tiket di `.scratch/import-produk-excel/`,
+dua tiket selesai, lima menunggu.
 
 Sejak D2 isi `docs/implementasi.md` sudah tidak menggambarkan susunan layar
 aplikasi: Dasbor (langkah 12) dibuang dan Kasir (langkah 6) pindah jadi tab
@@ -67,6 +70,11 @@ terbukti di HP — sementara `SystemNavigator.pop()` justru terbukti **tidak**
 cukup, lihat "Perbaikan setelah verifikasi manual". Langkah 15 menutup lubang
 terlama: **scanner barcode akhirnya jalan di HP fisik**, yang sejak langkah 7
 hanya pernah diuji di emulator.
+
+2026-12-01: pemilihan berkas lewat helper baru `FilePick` diperiksa pemilik di
+HP — dialog pemilih muncul, dan membatalkannya tidak meninggalkan efek samping
+apa pun. Itu verifikasi manual tiket 02 impor Excel; restore sendiri tidak
+diulang karena perilakunya tidak berubah.
 
 Desain v2 diverifikasi pemilik per kelompok langkah: D1 (2026-11-09), D2–D5
 (2026-11-10), D6–D7 (2026-11-12), D8–D9 (2026-11-12). Dua bug ditemukan
@@ -839,6 +847,50 @@ angka dengan `Opacity` atau warna transparan lolos mata tapi gagal di tes itu
 
 ---
 
+## Impor produk Excel (di luar langkah rencana) — tiket 01–02
+
+Diminta pemilik 2026-12-01: daftar produknya sudah rapi di spreadsheet, dan
+menginput satu per satu lewat form terlalu lama untuk ratusan produk. Spec dan
+tujuh tiket ada di `.scratch/import-produk-excel/`. **Dua tiket pertama selesai
+dan diverifikasi hari yang sama; lima sisanya belum dikerjakan.** Tiket 03–07
+masih `ready-for-agent`.
+
+**Tiket 01 — aturan lama diganti.** Fitur ini membalik dua keputusan yang
+tertulis: PRD §1.4 (impor di dalam aplikasi = out-of-scope) dan PRD baris 264
+(developer cukup menulis script seed, tanpa fitur impor). Atas permintaan
+pemilik, PRD §1.4 sekarang memuat blok **Pengecualian** yang mengizinkan impor
+produk Excel dengan rujukan ke spec; ekspor Excel tetap out-of-scope.
+`AGENTS.md` §6 kehilangan larangan `in-app CSV import` dan diganti butir izin,
+sementara aturan PIN diperluas ke impor produk karena impor menulis harga modal.
+Ini dikerjakan lebih dulu dengan sengaja: selama larangan lama masih tertulis,
+sesi agent berikutnya akan menolak mengerjakan sisa tiketnya.
+
+**Tiket 02 — prefactor pemilihan berkas.** `RestoreAction` sudah punya urutan
+yang benar (PIN → pilih berkas → konfirmasi → progress), tapi cara memilih
+berkasnya terkubur di dalamnya. `lib/core/utils/file_pick.dart` sekarang
+memegang `FilePick.pick()` — buka pemilih, periksa ekstensi bila pemanggil
+menyebutkannya, tampilkan pesan penolakan — plus `FilePick.readBytes()` untuk
+dipakai tiket 06. Restore memanggilnya **tanpa** batasan ekstensi, persis
+seperti sebelumnya: nama file backup bebas, dan isinya tetap divalidasi di
+`BackupRepository.validate`.
+
+Satu klaim di tiket ternyata salah dan sudah dicatat di sana: restore **tidak
+pernah** memvalidasi ekstensi, hanya isi berkas. Karena itu `allowedExtensions`
+dibuat opsional, bukan wajib — memaksanya berarti mengubah perilaku restore.
+
+`FilePick.readBytes` belum punya pemanggil sampai tiket 06, dan tidak ada tes
+baru: tiket 02 hanya menuntut tes restore yang ada tetap hijau, dan
+`RestoreAction` memang belum punya tes. Jumlah tes tetap **210**. `flutter
+analyze` bersih.
+
+**Keputusan teknis yang perlu diingat.** `file_picker` 13.3.2 mengekspos
+**static** `FilePicker.pickFile()` yang mengembalikan `PlatformFile?`, bukan
+`FilePicker.platform.pickFiles()` seperti versi lama — diverifikasi ke sumber
+paket, bukan dari ingatan, karena API lamanya masih ada di banyak contoh.
+Lihat ADR-060 dan ADR-061.
+
+---
+
 ## Utang teknis yang masih terbuka
 
 | Hal | Dampak |
@@ -877,7 +929,9 @@ angka dengan `Opacity` atau warna transparan lolos mata tapi gagal di tes itu
 | Salinan pengaman restore tinggal di cache | Satu file `henshin-sebelum-restore.sqlite` yang selalu ditimpa, dan Android boleh menghapus cache kapan pun. Jaring untuk beberapa menit, bukan backup (ADR-040) |
 | Tidak ada cara memulihkan salinan pengaman dari dalam aplikasi | Kalau pemilik memulihkan file yang salah, mengembalikannya butuh ADB atau bantuan developer. Belum diputuskan apakah layak satu tombol (ADR-040) |
 | Restore memaksa aplikasi ditutup | Semua DAO di get_it memegang koneksi yang sudah mati setelah file ditukar, jadi satu-satunya jalan aman adalah `exit(0)` yang benar-benar mematikan proses. Rebuild in-process sengaja ditolak (ADR-039) |
-| `RestoreAction` belum punya tes widget | Validasi + penukaran file teruji di 13 tes repository; dialog konfirmasi, picker, dan dialog "tutup aplikasi" hanya terverifikasi manual (ADR-012) |
+| `RestoreAction` belum punya tes widget | Validasi + penukaran file teruji di 13 tes repository; dialog konfirmasi, picker, dan dialog "tutup aplikasi" hanya terverifikasi manual (ADR-012). Picker-nya sekarang lewat `FilePick.pick`, jadi tes restore dan impor nanti bisa memakai satu fake `FilePickerPlatform` yang sama |
 | `file_picker` menambah plugin native baru | Hot restart setelah ini memberi `MissingPluginException`; butuh `flutter run` penuh (ADR-025). `sqlite3` hanya dinaikkan dari transitif ke langsung, tanpa unduhan baru |
 | Ambang basi memakai `> 7` hari | Banner baru muncul di hari ke-8, persis seperti teks rencana. Kalau yang dimaksud hari ke-7, ubah `backupStaleAfterDays` atau operatornya di `store_info.dart` |
 | `BackupReminder` dan baris "Backup data" belum punya tes widget | Logikanya teruji di 14 tes repository + entity; banner dan badge hanya terverifikasi manual (ADR-012) |
+| `FilePick.readBytes` belum punya pemanggil | Ditulis di tiket 02 untuk impor (tiket 06). Belum pernah dieksekusi di HP, jadi perilakunya pada berkas besar belum terbukti |
+| Aturan ekstensi dan pesan penolakan `FilePick` hanya terverifikasi manual | Mengujinya butuh fake `FilePickerPlatform` + widget test (ADR-012). Ditunda ke tiket 06, bersama alur impor yang jadi pemakai pertama |

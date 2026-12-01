@@ -114,7 +114,12 @@ Format: Sebagai [role], saya mau [aksi], supaya [hasil].
 - Varian produk, modifier, dan manajemen meja (kebutuhan kafe)
 - Utang/bon pelanggan
 - Shift kasir dan tutup kas
-- iOS dan web, cash drawer, serta fitur import CSV di dalam aplikasi
+- iOS dan web, serta cash drawer
+
+**Pengecualian (diputuskan pemilik, 2026-12-01):** impor produk dari file Excel
+**di dalam aplikasi** diizinkan, jadi bukan lagi out-of-scope. Aturan mainnya
+ada di `.scratch/import-produk-excel/spec.md`. Ekspor Excel tetap di luar scope
+seperti butir di atas, dan impor transaksi atau penyesuaian stok tetap dilarang.
 
 ## 1.5 Metrik Keberhasilan MVP
 
@@ -261,7 +266,7 @@ lib/
 
 | Anggota | Tugas |
 |---|---|
-| **Anggota 1** | Menyusun daftar produk lengkap (nama, barcode, harga jual, harga modal, stok awal) di spreadsheet sejak minggu 2. Developer cukup menulis script seed sekali pakai, tanpa fitur import di aplikasi. |
+| **Anggota 1** | Menyusun daftar produk lengkap (nama, barcode, harga jual, harga modal, stok awal) di spreadsheet sejak minggu 2. Developer menulis script seed sekali pakai untuk data demo; pemilik sendiri memasukkan produk aslinya lewat fitur impor Excel di dalam aplikasi (§1.4). |
 | **Anggota 2** | Wireframe layar kasir, produk, dan dashboard (Figma atau kertas) di minggu 1 sampai 2. |
 | **Anggota 3** | Checklist uji dan skenario UAT, serta baseline 10 transaksi manual. |
 | **Anggota 4** | Pembelian printer (58mm, ESC/POS, Bluetooth), panduan pengguna singkat, dan pelatihan pemilik serta kasir. |
