@@ -1620,9 +1620,10 @@ dimasukkan oleh developer, bukan oleh pemilik di tokonya sendiri.
 **Batas.** Saat ADR ini ditulis baru tiket 01–02 yang selesai. Tiket 03–04
 kemudian mengunci tiga hal yang tadinya masih rencana: paket pembaca `.xlsx`
 (ADR-062), aturan parser termasuk penolakan desimal (ADR-063, ADR-064), dan
-transaksi tunggal untuk seluruh file (ADR-065). Yang masih tersisa di tiket
-05–07: barcode kembar dilewati, layar impor, dan close-out. ADR ini tetap yang
-menjaga agar larangan lama tidak dipasang kembali.
+transaksi tunggal untuk seluruh file (ADR-065). Tiket 05 mengunci perlakuan
+barcode kembar: dilewati, bukan ditimpa (ADR-067). Tiket 06 menambahkan layar
+impor; tiket 07 menutup dokumentasinya. ADR ini tetap yang menjaga agar larangan
+lama tidak dipasang kembali.
 
 Cross-link: ADR-005 (seed), ADR-009 dan ADR-045 (barcode dan produk terjual),
 ADR-011 (ledger stok), ADR-012 (seam pengujian), ADR-038 (kategori
@@ -1763,9 +1764,9 @@ memanfaatkan pemetaan galat `UNIQUE` barcode yang sudah ada di
   di repository, bukan karena Drift butuh helper.
 - Impor tetap **INSERT saja** (ADR-061): tidak pernah memperbarui atau menghapus
   produk yang sudah ada.
-- Kegagalan yang datang dari SQLite (mis. barcode kembar di dalam file) tidak
-  membawa nomor baris, karena yang melempar bukan loop validasi. Tiket 05 yang
-  memperbaikinya.
+- Kegagalan yang datang dari SQLite tidak membawa nomor baris, karena yang
+  melempar bukan loop validasi. Barcode kembar tidak lagi sampai ke SQLite:
+  baris itu dilewati lebih dulu dan dilaporkan dengan nomor barisnya (ADR-067).
 
 **Batas.** Satu transaksi memegang kunci tulis selama seluruh berkas diproses;
 batas 2.000 baris yang menjaga durasinya pendek. Tidak ada mode "impor yang
@@ -1801,3 +1802,67 @@ produk; baris awal yang tidak ada berarti "mulai dari 0". Pemilik memutuskan
 sekarang.
 
 Cross-link: ADR-011, ADR-065.
+
+---
+
+## ADR-067 — Barcode kembar saat impor: lewati dan laporkan, dengan dua alasan yang dibedakan
+
+**Keputusan.** `ProductRepository.importProducts` memeriksa barcode per baris **di
+dalam transaksi impor**. Barcode dipangkas lebih dulu; kosong berarti `null`, dan
+baris tanpa barcode tidak ikut aturan ini. Kalau barcode sudah dipakai produk
+mana pun di database, baris itu masuk `ImportSummary.skipped` dengan alasan
+`Barcode X sudah ada di database`. Kalau barcode yang sama muncul lagi di berkas
+yang sedang diimpor, baris kedua (dan seterusnya) dilewati dengan alasan
+`Barcode X kembar di dalam file (sudah dipakai baris N)`. Baris pertama yang
+memakai barcode itu tetap masuk. Baris yang dilewati tidak membuat kategori dan
+tidak menulis ledger; produk lama tidak disentuh sama sekali, sehingga mengimpor
+ulang berkas yang sama aman.
+
+**Kenapa.** Impor hanya menambah (ADR-061), jadi "barcode sudah dipakai" bukan
+kondisi yang boleh diperbaiki dengan menimpa: menimpa berarti harga, modal, dan
+stok yang sudah dirapikan pemilik berubah tanpa persetujuannya, dan riwayat
+penjualan produk itu bisa menunjuk ke data yang berbeda. Membatalkan seluruh
+berkas karena satu barcode kembar juga salah — 1.999 baris lain tidak bersalah,
+dan pemilik harus memilah sendiri berkasnya. Lewati-dan-laporkan adalah
+satu-satunya pilihan yang mempertahankan kedua aturan lama: barcode unik
+(ADR-009) dan produk ber-riwayat tidak boleh dirusak (ADR-045).
+
+Dua alasan dibedakan karena tindakan pemiliknya berbeda. "Sudah ada di database"
+berarti produknya memang sudah pernah masuk — yang dicari produk lama, bukan
+berkas. "Kembar di dalam file" berarti berkasnya sendiri yang salah, dan nomor
+baris pertama disebut supaya pemilik bisa membandingkan kedua baris. Satu pesan
+"barcode duplikat" untuk keduanya akan membuat pemilik mencari produk yang tidak
+ada di daftar.
+
+Pemeriksaan sengaja terjadi **di dalam** transaksi yang sama dengan insert, bukan
+di UI atau parser. Parser murni tidak boleh menyentuh database (ADR-064), dan
+pemeriksaan di luar transaksi bisa disela tulisan lain di antara cek dan insert. `getProductByBarcode` tidak menyaring `isActive`: produk nonaktif
+tetap menempati index unik, jadi menambahkannya akan gagal di SQLite kalau
+pemeriksaan ini melewatkannya.
+
+**Konsekuensi yang diterima.**
+- Pratinjau hanya tahu galat parser. Baris yang akan dilewati karena barcode baru
+  diketahui saat impor, jadi angka "dilewati" di ringkasan bisa lebih besar
+  daripada daftar di pratinjau. Dialog pratinjau menuliskan ini di muka, dan
+  ringkasan akhir menggabungkan galat parser + `ImportSummary.skipped` supaya
+  satu angka "dilewati" cocok dengan daftar yang ditampilkan.
+- Urutan baris menentukan pemenang: baris pertama yang memakai barcode masuk,
+  bukan baris yang "lebih lengkap". Aturannya bisa ditebak dari pesannya dan
+  tidak perlu pemilihan otomatis yang tidak diminta.
+- Barcode milik produk nonaktif juga dilewati, dan pesannya tetap "sudah ada di
+  database". Pemilik harus mengaktifkan atau mengubah produk lama itu; impor
+  tidak akan pernah mengambil alih barcodenya.
+- Baris yang dilewati tidak membuat kategori baru, jadi impor berkas yang seluruh
+  barisnya ber-barcode lama tidak meninggalkan kategori kosong.
+- `ImportSummary.skipped` sekarang benar-benar berisi; jangan menampilkan angka
+  "dilewati" dari sumber lain tanpa menggabungkannya dengan galat parser.
+
+**Batas.** Tidak ada mode "timpa produk lama" dan tidak akan ditambahkan lewat
+jalur ini tanpa ADR baru. Satu-satunya cara memperbarui produk tetap form produk
+(ber-PIN untuk harga/modal). Tes di
+`test/features/product/import_products_test.dart` mengunci: baris kedua di
+berkas dilewati sementara baris pertama masuk, produk lama identik setelah impor
+(nama, harga jual, modal, stok, barcode), impor ulang tidak menambah produk
+ber-barcode, dan baris tanpa barcode tidak ikut terlempar.
+
+Cross-link: ADR-009, ADR-045, ADR-061, ADR-064, ADR-065, ADR-066.

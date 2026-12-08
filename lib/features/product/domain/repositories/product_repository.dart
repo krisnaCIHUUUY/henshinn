@@ -55,6 +55,11 @@ abstract class ProductRepository {
   /// Kategori dicari-atau-dibuat di transaksi yang sama, dan setiap produk
   /// ditulis lewat jalur stok awal yang mencatat `stock_movements`. Kalau satu
   /// baris gagal, tidak ada produk maupun ledger yang tertinggal.
+  ///
+  /// Baris yang barcode-nya sudah dipakai produk lain — atau muncul dua kali di
+  /// [rows] — **dilewati** dan dilaporkan di [ImportSummary.skipped]. Produk
+  /// lama tidak pernah diubah atau dihapus: impor hanya menambah (ADR-009,
+  /// ADR-045).
   Future<Either<Failure, ImportSummary>> importProducts(
     List<ImportProductRow> rows,
   );

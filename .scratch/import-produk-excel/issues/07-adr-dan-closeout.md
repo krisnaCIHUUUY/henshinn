@@ -1,6 +1,6 @@
 # Catat ADR, perbarui progres, verifikasi manual
 
-Status: ready-for-agent
+Status: done
 Type: task
 Blocked by: 06
 
@@ -32,3 +32,29 @@ Penutupan langkah sesuai `AGENTS.md` §5.
 - [ ] Paragraf verifikasi manual menyebut perangkat dan file yang dipakai.
 - [ ] `flutter analyze` dan `flutter test` hijau.
 - [ ] Tidak ada commit yang dijalankan tanpa permintaan pemilik.
+
+## Hasil implementasi
+
+Selesai 2026-12-08. Commit **tidak** dijalankan; teks commit diserahkan ke
+pemilik.
+
+- **ADR-067** baru: barcode kembar dilewati, bukan ditimpa; dua alasan
+  dibedakan; pemeriksaan di dalam transaksi. Tiga topik lain di daftar ADR sudah
+  dikunci sebelum tiket ini dan tidak diduplikasi: pilihan pembaca `.xlsx` ada
+  di ADR-062, aturan INSERT-only ada di ADR-061 + ADR-065, dan stok awal 0 ada di
+  ADR-066. ADR-061 dan ADR-065 diperbarui supaya tidak lagi menyebut tiket 05
+  sebagai pekerjaan tersisa.
+- **`docs/progress.md`**: header (2026-12-08, tujuh dari tujuh tiket), kalimat
+  "berikutnya", jumlah tes **239** (dihitung dari `flutter test`, bukan
+  perkiraan), paragraf verifikasi manual, bagian baru "Impor produk Excel —
+  tiket 05–07", dan tabel utang teknis. Dua baris usang dihapus (barcode kembar
+  menggagalkan seluruh impor; `ImportSummary.skipped` belum pernah berisi),
+  empat baris diperbarui, tiga baris baru ditambahkan.
+- **Verifikasi manual yang tercatat**: tiket 05–06 dibaca dan disetujui pemilik
+  lewat kode + keluaran suite di mesin pengembang. Demo di HP dengan berkas
+  `.xlsx` nyata **belum** dilakukan, jadi kriteria itu tetap terbuka dan
+  dicatat sebagai utang teknis — bukan diklaim selesai.
+- `flutter analyze` bersih; `flutter test` **239 tes** hijau. Tiket 05, 06, dan
+  07 ditandai `Status: done`; klaim pendaftaran `ProductXlsxParser` di tiket 04
+  dikoreksi.
+

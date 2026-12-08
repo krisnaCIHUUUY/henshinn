@@ -72,8 +72,9 @@ Selesai dan diverifikasi pemilik 2026-12-01.
 - Kategori kosong → `Umum`; `sembako`/`Sembako` jadi satu kategori. Kalau satu
   baris gagal (`UNIQUE` barcode, misalnya), produk, ledger, **dan** kategori
   baru ikut dibatalkan — diuji dengan barcode kembar dan kategori baru.
-- `ImportProducts` terdaftar di DI (`sl.registerLazySingleton`), dan
-  `ProductXlsxParser` juga, supaya tiket 06 tidak perlu membuatnya sendiri.
+- `ImportProducts` terdaftar di DI (`sl.registerLazySingleton`). `ProductXlsxParser`
+  **tidak** didaftarkan: tiket 06 memanggilnya dari fungsi tingkat atas untuk
+  `compute`, yang tidak bisa memakai get_it di dalam isolate.
 - `test/features/product/import_products_test.dart` baru, **5 tes** di seam
   repository dengan Drift in-memory (ADR-012): 3 baris → 3 produk + 2 baris
   ledger (stok 0 tidak menulis baris), kategori baru/kapitalisasi/`Umum`,

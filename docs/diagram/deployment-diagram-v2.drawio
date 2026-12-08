@@ -1,0 +1,131 @@
+<mxfile host="65bd71144e">
+    <diagram name="Deployment Diagram v2" id="henshin-deployment-v2">
+        <mxGraphModel dx="988" dy="617" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="880" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="hbuild" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10.5;fontStyle=1;fontColor=#5b6770;spacingLeft=2;" value="BUILD-TIME — PC DEVELOPER + GITHUB" vertex="1">
+                    <mxGeometry height="18" width="1000" x="20" y="68" as="geometry"/>
+                </mxCell>
+                <mxCell id="hrun" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10.5;fontStyle=1;fontColor=#5b6770;spacingLeft=2;" value="RUNTIME — SATU HP, OFFLINE PENUH" vertex="1">
+                    <mxGeometry height="18" width="840" x="1060" y="68" as="geometry"/>
+                </mxCell>
+                <mxCell id="devPC" parent="1" style="shape=cube;size=14;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;fontStyle=1;" value="«device»  PC Developer — Windows" vertex="1">
+                    <mxGeometry height="340" width="300" x="20" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="sdk" parent="devPC" style="shape=note;size=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8A94A6;fontColor=#1B1F24;fontSize=12;verticalAlign=top;align=center;spacingTop=6;" value="«artifact»&lt;br&gt;&lt;b&gt;Toolchain&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;Flutter stable · Dart 3.13&lt;br&gt;Android SDK (compileSdk 37)&lt;br&gt;JDK 17 · git&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="108" width="270" x="15" y="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="codegen" parent="devPC" style="shape=note;size=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8A94A6;fontColor=#1B1F24;fontSize=12;verticalAlign=top;align=center;spacingTop=6;" value="«artifact»&lt;br&gt;&lt;b&gt;Codegen wajib (dev)&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;build_runner build&lt;br&gt;drift_dev make-migrations&lt;br&gt;→ drift_schemas/ (commit)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="108" width="270" x="15" y="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="devnote" parent="devPC" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=11;verticalAlign=middle;align=center;" value="&lt;font style=&#39;font-size:11px&#39;&gt;uji di perangkat:&lt;br&gt;&lt;b&gt;flutter run&lt;/b&gt; · USB · hot reload&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="46" width="270" x="15" y="278" as="geometry"/>
+                </mxCell>
+                <mxCell id="github" parent="1" style="shape=cube;size=14;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#F7F8FA;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;fontStyle=1;" value="«node»  GitHub (cloud)" vertex="1">
+                    <mxGeometry height="440" width="660" x="360" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="repo" parent="github" style="shape=note;size=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8A94A6;fontColor=#1B1F24;fontSize=12;verticalAlign=top;align=center;spacingTop=8;" value="«artifact»&lt;br&gt;&lt;b&gt;repo henshin&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;branch main · develop&lt;br&gt;push / pull request&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="100" width="280" x="20" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="triggerNote" parent="github" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=10.5;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;" value="&lt;b style=&#39;font-size:11px&#39;&gt;Pemicu workflow&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;on: pull_request closed&lt;br&gt;hanya bila &lt;b&gt;merged ke main&lt;/b&gt;&lt;br&gt;timeout 30 menit&lt;br&gt;permissions: contents: write&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="132" width="280" x="20" y="166" as="geometry"/>
+                </mxCell>
+                <mxCell id="runner" parent="github" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=center;spacingTop=6;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;GitHub Actions runner&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;ubuntu-latest · Temurin JDK 17&lt;br&gt;Flutter 3.47.1 (stable)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="260" width="310" x="330" y="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="pipeline" parent="runner" style="shape=note;size=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8A94A6;fontColor=#1B1F24;fontSize=12;verticalAlign=top;align=center;spacingTop=8;" value="«artifact»&lt;br&gt;&lt;b&gt;build.yml&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;flutter pub get&lt;br&gt;→ flutter analyze&lt;br&gt;→ flutter test&lt;br&gt;→ flutter build apk --release&lt;br&gt;→ gh release create&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="152" width="280" x="15" y="86" as="geometry"/>
+                </mxCell>
+                <mxCell id="releases" parent="github" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;verticalAlign=top;align=center;spacingTop=6;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=12;" value="«node»&lt;br&gt;&lt;b&gt;GitHub Releases&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:11px&#39;&gt;build-N · --prerelease&lt;br&gt;henshin-N.apk&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="100" width="310" x="330" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="device" parent="1" style="shape=cube;size=14;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#F7F8FA;strokeColor=#3E7BB8;strokeWidth=2;fontColor=#1B1F24;fontSize=13;fontStyle=1;" value="«device»  HP Android kasir — Android 7.1+ (minSdk 25)" vertex="1">
+                    <mxGeometry height="570" width="840" x="1060" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="androidOS" parent="device" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=center;spacingTop=6;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Android OS&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;manifest release tanpa izin INTERNET&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="500" width="800" x="20" y="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="process" parent="androidOS" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=center;spacingTop=6;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Proses com.example.henshin&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;Flutter engine · Dart VM (AOT)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="150" width="520" x="20" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="apk" parent="process" style="shape=note;size=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8A94A6;fontColor=#1B1F24;fontSize=12;verticalAlign=top;align=center;spacingTop=6;" value="«artifact»&lt;br&gt;&lt;b&gt;henshin.apk&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;kode Dart + plugin Android · izin CAMERA saja&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="70" width="490" x="15" y="68" as="geometry"/>
+                </mxCell>
+                <mxCell id="camera" parent="androidOS" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;verticalAlign=top;align=center;spacingTop=6;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=12;" value="«device»&lt;br&gt;&lt;b&gt;Kamera&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;mobile_scanner&lt;br&gt;scan barcode&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="150" width="220" x="560" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="sandbox" parent="androidOS" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=center;spacingTop=6;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Penyimpanan app&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;sandbox · application support dir&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="230" width="320" x="20" y="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="sqlite" parent="sandbox" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=11.5;verticalAlign=top;align=center;spacingTop=4;" value="«artifact»&lt;br&gt;&lt;b&gt;henshin.sqlite&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;Drift · 6 tabel&lt;br&gt;PRAGMA foreign_keys ON&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="74" width="290" x="15" y="68" as="geometry"/>
+                </mxCell>
+                <mxCell id="backup" parent="sandbox" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=11.5;verticalAlign=top;align=center;spacingTop=4;" value="«artifact»&lt;br&gt;&lt;b&gt;file backup&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;henshin-backup-*.sqlite&lt;br&gt;henshin-sebelum-restore.sqlite&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="74" width="290" x="15" y="148" as="geometry"/>
+                </mxCell>
+                <mxCell id="keystore" parent="androidOS" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;container=1;collapsible=0;pointerEvents=0;verticalAlign=top;align=center;spacingTop=6;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Android Keystore&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="230" width="200" x="360" y="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="pinhash" parent="keystore" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=11.5;verticalAlign=top;align=center;spacingTop=4;" value="«artifact»&lt;br&gt;&lt;b&gt;hash PIN&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;flutter_secure_storage&lt;br&gt;crypto (SHA)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="72" width="170" x="15" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="shareApps" parent="androidOS" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;verticalAlign=top;align=center;spacingTop=6;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=12;" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Aplikasi lain&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;share sheet · file_picker&lt;br&gt;WhatsApp · Drive · penampil PDF&lt;br&gt;&lt;br&gt;pdf · share_plus · excel_plus&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="230" width="220" x="580" y="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="printer" parent="1" style="shape=cube;size=10;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;dashed=1;fillColor=#FFFFFF;strokeColor=#F0B48A;fontColor=#5A626E;fontSize=12;verticalAlign=top;align=center;spacingTop=6;" value="«device»&lt;br&gt;&lt;b&gt;Printer thermal Bluetooth&lt;/b&gt;&lt;br&gt;&lt;font style=&#39;font-size:10.5px&#39;&gt;rencana — belum ada (ADR-023)&lt;br&gt;print_bluetooth_thermal + esc_pos_utils_plus&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="90" width="440" x="1460" y="680" as="geometry"/>
+                </mxCell>
+                <mxCell id="c1" edge="1" parent="1" source="devPC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.353;exitDx=0;exitDy=0;entryX=0;entryY=0.52;entryDx=0;entryDy=0;" target="repo" value="git push · HTTPS">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="350" y="210"/>
+                            <mxPoint x="350" y="190"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="c2" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.52;exitDx=0;exitDy=0;entryX=0;entryY=0.243;entryDx=0;entryDy=0;" target="runner" value="push / PR">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="c3" edge="1" parent="1" source="runner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="releases" value="gh release create">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="c4" edge="1" parent="1" source="releases" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="apk" value="unduh + instal APK">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1040" y="440"/>
+                            <mxPoint x="1040" y="270"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="c5" edge="1" parent="1" source="devPC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.86;entryDx=0;entryDy=0;" target="device" value="flutter run · USB (debug)">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="170" y="580"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="c6" edge="1" parent="1" source="process" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.231;exitY=1;exitDx=0;exitDy=0;entryX=0.375;entryY=0;entryDx=0;entryDy=0;" target="sandbox" value="Drift / SQLite">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="c7" edge="1" parent="1" source="process" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.846;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="keystore" value="secure storage">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="c8" edge="1" parent="1" source="process" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="camera" value="mobile_scanner">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="c9" edge="1" parent="1" source="process" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=9;strokeColor=#5A6B85;fontColor=#334155;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.962;exitY=1;exitDx=0;exitDy=0;entryX=0.045;entryY=0;entryDx=0;entryDy=0;" target="shareApps" value="share_plus">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1600" y="377"/>
+                            <mxPoint x="1670" y="377"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="c10" edge="1" parent="1" source="device" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endSize=9;strokeColor=#F0B48A;fontColor=#5A626E;fontSize=10.5;labelBackgroundColor=#FFFFFF;exitX=0.738;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="printer" value="ESC/POS · Bluetooth">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

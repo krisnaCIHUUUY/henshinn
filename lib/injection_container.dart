@@ -10,7 +10,6 @@ import 'package:henshin/core/database/dao/report_dao.dart';
 import 'package:henshin/core/database/dao/settings_dao.dart';
 import 'package:henshin/core/database/dao/transaction_dao.dart';
 import 'package:henshin/features/product/data/repositories/product_repository_impl.dart';
-import 'package:henshin/features/product/data/parsers/product_xlsx_parser.dart';
 import 'package:henshin/features/product/domain/repositories/product_repository.dart';
 import 'package:henshin/features/product/domain/usecases/add_product.dart';
 import 'package:henshin/features/product/domain/usecases/delete_product.dart';
@@ -81,7 +80,6 @@ void initDependencies() {
     () => WatchFrequentProducts(sl()),
   );
   sl.registerLazySingleton<ImportProducts>(() => ImportProducts(sl()));
-  sl.registerLazySingleton<ProductXlsxParser>(() => const ProductXlsxParser());
   sl.registerFactory<ProductBloc>(
     () => ProductBloc(
       repository: sl(),

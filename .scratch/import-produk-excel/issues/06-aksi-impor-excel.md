@@ -1,6 +1,6 @@
 # Aksi "Impor Excel" di layar Daftar Produk
 
-Status: ready-for-agent
+Status: done
 Type: task
 Blocked by: 04, 05 (dan 02 bila prefactor dikerjakan)
 
@@ -38,3 +38,38 @@ Termasuk di tiket ini:
 - [ ] Widget test hanya untuk komponen UI murni tanpa database (ADR-012);
       perilaku impor sudah ditutup tiket 04 dan 05.
 - [ ] `flutter analyze` dan `flutter test` hijau.
+
+## Hasil implementasi
+
+Selesai dan diverifikasi pemilik lewat kode + keluaran tes 2026-12-08. Satu
+kriteria masih terbuka: demo di perangkat fisik dengan file `.xlsx` nyata.
+
+- `lib/features/product/presentation/import_products_action.dart` memegang
+  seluruh alur: panduan format (`ProductImportSheet`) → PIN → `FilePick.pick`
+  (`xlsx` saja) → cek ukuran lewat `PlatformFile.length()` → baca + parse di
+  isolate → pratinjau → impor → ringkasan. PIN selalu sebelum pemilih berkas.
+- `ProductImportSheet` menampilkan kolom wajib/opsional, nilai bawaan, batas
+  5 MB / 2.000 baris, dan peringatan barcode lama dilewati — tanpa generator
+  template. `ProductImportPreviewDialog` + `ProductImportResultDialog` ada di
+  `widgets/product_import_dialogs.dart`; ringkasan menggabungkan galat parser
+  dan `ImportSummary.skipped` supaya satu angka "dilewati" cocok dengan daftar.
+- Parsing memakai `compute` dengan fungsi tingkat atas `_parseProductXlsx`,
+  jadi `ProductXlsxParser` **tidak** didaftarkan di DI. Klaim tiket 04 yang
+  menyebut pendaftaran itu sudah dikoreksi di tiketnya.
+- Dialog progress memblokir (`barrierDismissible: false` + `PopScope`), dan
+  setiap `await` sesudahnya memeriksa `context.mounted` sebelum menutup dialog
+  atau melanjutkan.
+- Berkas >5 MB ditolak sebelum dibaca; `length()` yang `null` diteruskan dan
+  parser tetap menjadi sumber kebenaran. Ekstensi diperiksa `FilePick`, bukan
+  filter pemilih Android (ADR-060).
+- Layar Produk mendapat tombol sekunder "Impor Excel" (`OutlinedButton`, flex 2)
+  di samping "Tambah produk" (flex 3) dalam `SizedBox` bertinggi tetap, supaya
+  slot `bottomNavigationBar` tidak memakan layar (ADR-051). Tidak ada event
+  refresh baru — stream reaktif yang sudah ada memancarkan produk baru.
+- `test/features/product/product_import_ui_test.dart` baru, **4 tes widget
+  murni**: panduan format, pratinjau dengan galat bernomor, pratinjau tanpa
+  baris valid (hanya "Tutup"), dan ringkasan gabungan. Alur PIN/picker/progress/
+  impor tidak diuji di `testWidgets` (ADR-012).
+- `flutter analyze` bersih; seluruh suite **239 tes** hijau (232 → 239: 3 tes
+  repository tiket 05 + 4 tes widget ini).
+

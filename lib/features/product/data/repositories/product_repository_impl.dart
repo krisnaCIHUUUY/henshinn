@@ -257,9 +257,47 @@ class ProductRepositoryImpl implements ProductRepository {
     }
 
     try {
-      final ids = await _productDao.runInTransaction(() async {
+      final summary = await _productDao.runInTransaction(() async {
         final added = <int>[];
+        final skipped = <ImportSkippedRow>[];
+        // Baris pertama yang memakai tiap barcode, supaya baris berikutnya bisa
+        // dilaporkan sebagai "kembar di dalam file" — bukan sekadar "sudah ada
+        // di database" yang membuat pemilik mencari produk yang tidak ada.
+        final firstRowByBarcode = <String, int>{};
+
         for (final row in rows) {
+          final barcode = _blankToNull(row.barcode);
+
+          if (barcode != null) {
+            final firstRow = firstRowByBarcode[barcode];
+            if (firstRow != null) {
+              skipped.add(
+                ImportSkippedRow(
+                  rowNumber: row.rowNumber,
+                  reason:
+                      'Barcode $barcode kembar di dalam file '
+                      '(sudah dipakai baris $firstRow)',
+                ),
+              );
+              continue;
+            }
+            firstRowByBarcode[barcode] = row.rowNumber;
+
+            // Diperiksa di transaksi yang sama dengan insert: impor hanya
+            // menambah, dan produk lama tidak boleh tersentuh (ADR-009,
+            // ADR-045). Barcode produk nonaktif tetap menempati index unik,
+            // jadi pemeriksaan ini tidak menyaring `isActive`.
+            if (await _productDao.getProductByBarcode(barcode) != null) {
+              skipped.add(
+                ImportSkippedRow(
+                  rowNumber: row.rowNumber,
+                  reason: 'Barcode $barcode sudah ada di database',
+                ),
+              );
+              continue;
+            }
+          }
+
           final categoryName = row.categoryName.trim().isEmpty
               ? 'Umum'
               : row.categoryName.trim();
@@ -279,16 +317,17 @@ class ProductRepositoryImpl implements ProductRepository {
                   stock: row.stock,
                   lowStockThreshold: row.lowStockThreshold,
                   categoryId: categoryId,
-                  barcode: _blankToNull(row.barcode),
+                  barcode: barcode,
                 ),
               ),
             ),
           );
         }
-        return added;
+
+        return ImportSummary(addedCount: added.length, skipped: skipped);
       });
 
-      return Right(ImportSummary(addedCount: ids.length));
+      return Right(summary);
     } catch (e) {
       return Left(_mapWriteError(e, 'mengimpor'));
     }

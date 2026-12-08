@@ -7,6 +7,7 @@ import 'package:henshin/core/database/dao/category_dao.dart';
 import 'package:henshin/core/database/dao/product_dao.dart';
 import 'package:henshin/core/errors/failures.dart';
 import 'package:henshin/features/product/data/repositories/product_repository_impl.dart';
+import 'package:henshin/features/product/domain/entities/product.dart';
 import 'package:henshin/features/product/domain/entities/product_import.dart';
 import 'package:henshin/features/product/domain/usecases/import_products.dart';
 
@@ -14,6 +15,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase db;
+  late ProductRepositoryImpl repository;
   late ImportProducts importProducts;
 
   ImportProductRow row({
@@ -44,14 +46,39 @@ void main() {
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
-    importProducts = ImportProducts(
-      ProductRepositoryImpl(ProductDao(db), CategoryDao(db)),
-    );
+    repository = ProductRepositoryImpl(ProductDao(db), CategoryDao(db));
+    importProducts = ImportProducts(repository);
     // Paksa beforeOpen/seed jalan supaya kategori 'Umum' ada.
     await db.select(db.categories).get();
   });
 
   tearDown(() => db.close());
+
+  /// Produk yang sudah ada sebelum impor, ditulis lewat jalur yang sama dengan
+  /// form produk supaya kategori dan ledger-nya ikut benar.
+  Future<int> seedProduct({
+    String name = 'Produk Lama',
+    int price = 8000,
+    int costPrice = 4000,
+    int stock = 7,
+    String? barcode,
+  }) async {
+    final umum = (await db.select(db.categories).get()).firstWhere(
+      (category) => category.name == 'Umum',
+    );
+    final result = await repository.addProduct(
+      NewProduct(
+        name: name,
+        price: price,
+        costPrice: costPrice,
+        stock: stock,
+        lowStockThreshold: 2,
+        categoryId: umum.id,
+        barcode: barcode,
+      ),
+    );
+    return result.fold((failure) => fail(failure.message), (id) => id);
+  }
 
   test('N baris valid masuk sekaligus; stok awal bukan nol menulis satu baris ledger', () async {
     final result = await importProducts([
@@ -112,16 +139,138 @@ void main() {
   );
 
   test(
+    'barcode kembar di dalam file: baris pertama masuk, baris kedua dilewati',
+    () async {
+      final result = await importProducts([
+        row(name: 'Kopi', barcode: 'KEMBAR'),
+        row(rowNumber: 3, name: 'Kopi Lain', barcode: 'KEMBAR'),
+        row(rowNumber: 4, name: 'Tanpa Barcode'),
+      ]);
+
+      final summary = summaryOf(result)!;
+
+      expect(summary.addedCount, 2);
+      expect(summary.skipped, hasLength(1));
+      expect(summary.skipped.single.rowNumber, 3);
+      expect(summary.skipped.single.reason, contains('kembar di dalam file'));
+      expect(summary.skipped.single.reason, contains('baris 2'));
+
+      final products = await db.select(db.products).get();
+      expect(
+        products.map((product) => product.name),
+        containsAll(['Kopi', 'Tanpa Barcode']),
+      );
+      expect(
+        products.map((product) => product.name),
+        isNot(contains('Kopi Lain')),
+      );
+      expect(
+        products.where((product) => product.barcode == 'KEMBAR'),
+        hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'barcode yang sudah ada di database: baris dilewati, produk lama utuh',
+    () async {
+      final id = await seedProduct(
+        name: 'Produk Lama',
+        price: 8000,
+        costPrice: 4000,
+        stock: 7,
+        barcode: 'LAMA-1',
+      );
+      final before = (await db.select(db.products).get()).firstWhere(
+        (product) => product.id == id,
+      );
+
+      final result = await importProducts([
+        row(
+          name: 'Produk Baru',
+          price: 15000,
+          costPrice: 9000,
+          stock: 20,
+          barcode: 'LAMA-1',
+        ),
+        row(rowNumber: 3, name: 'Tanpa Barcode'),
+      ]);
+
+      final summary = summaryOf(result)!;
+
+      expect(summary.addedCount, 1);
+      expect(summary.skipped, hasLength(1));
+      expect(summary.skipped.single.rowNumber, 2);
+      expect(summary.skipped.single.reason, contains('sudah ada di database'));
+
+      final after = (await db.select(db.products).get()).firstWhere(
+        (product) => product.id == id,
+      );
+      expect(after.name, before.name);
+      expect(after.price, before.price);
+      expect(after.costPrice, before.costPrice);
+      expect(after.stock, before.stock);
+      expect(after.barcode, before.barcode);
+
+      final products = await db.select(db.products).get();
+      expect(products, hasLength(2));
+      expect(
+        products.map((product) => product.name),
+        contains('Tanpa Barcode'),
+      );
+      expect(
+        products.map((product) => product.name),
+        isNot(contains('Produk Baru')),
+      );
+    },
+  );
+
+  test(
+    'file yang sama boleh diimpor dua kali tanpa menggandakan barcode',
+    () async {
+      final file = [
+        row(name: 'Kopi', barcode: 'ULANG-1'),
+        row(rowNumber: 3, name: 'Teh'),
+      ];
+
+      final first = summaryOf(await importProducts(file))!;
+      expect(first.addedCount, 2);
+      expect(first.skipped, isEmpty);
+
+      final second = summaryOf(await importProducts(file))!;
+      expect(second.addedCount, 1);
+      expect(second.skipped, hasLength(1));
+      expect(second.skipped.single.rowNumber, 2);
+      expect(second.skipped.single.reason, contains('sudah ada di database'));
+
+      final products = await db.select(db.products).get();
+      expect(
+        products.where((product) => product.barcode == 'ULANG-1'),
+        hasLength(1),
+      );
+      // Baris tanpa barcode tidak ikut terlempar oleh aturan ini.
+      expect(products.where((product) => product.name == 'Teh'), hasLength(2));
+    },
+  );
+
+  test(
     'kegagalan di tengah transaksi membatalkan produk, ledger, dan kategori',
     () async {
+      // Barcode kembar sekarang dilewati, jadi kegagalan DB dipaksa lewat
+      // trigger: satu-satunya cara membuktikan rollback tanpa menguji jalur
+      // yang justru sengaja tidak ada.
+      await db.customStatement(
+        "CREATE TRIGGER tolak_boom BEFORE INSERT ON products "
+        "WHEN NEW.name = 'Boom' BEGIN SELECT RAISE(ABORT, 'boom uji'); END;",
+      );
       final before = await db.select(db.categories).get();
 
       final result = await importProducts([
-        row(name: 'Pertama', barcode: 'KEMBAR', categoryName: 'Baru'),
-        row(rowNumber: 3, name: 'Kedua', barcode: 'KEMBAR'),
+        row(name: 'Pertama', barcode: 'AMAN-1', categoryName: 'Baru'),
+        row(rowNumber: 3, name: 'Boom'),
       ]);
 
-      expect(failureOf(result), isA<ValidationFailure>());
+      expect(failureOf(result), isA<DatabaseFailure>());
       expect(await db.select(db.products).get(), isEmpty);
       expect(await db.select(db.stockMovements).get(), isEmpty);
       expect(await db.select(db.categories).get(), hasLength(before.length));
