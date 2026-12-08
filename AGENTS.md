@@ -96,6 +96,11 @@ git checkout -- ios/Runner.xcodeproj/project.pbxproj
 flutter build apk --release
 ```
 
+Versi rilis: `MAJOR.MINOR.PATCH` di `pubspec.yaml` dinaikkan manual (bugfix →
+PATCH, fitur → MINOR, perubahan besar/data → MAJOR). `+BUILD` dihitung CI dari
+tag rilis (`v1.0.0+6`), jadi jangan menaikkannya manual; build lokal tetap boleh
+memakai angka di pubspec.
+
 ## 5. Per-step workflow (`docs/implementasi.md`)
 
 Work one step at a time. Do not start the next step without explicit approval
