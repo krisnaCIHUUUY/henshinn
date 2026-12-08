@@ -1551,3 +1551,318 @@ menulisnya berarti menguji ulang Material. Penggantinya aturan di atas.
 
 Cross-link: ADR-046 (lapisan token v2; `primaryPressed` lahir di sana tanpa
 pemakai sampai D9).
+
+---
+
+## ADR-060 — Pemilihan berkas lewat satu `FilePick`, dan filter ekstensi picker tidak dipercaya
+
+**Keputusan.** Semua pemilihan berkas di aplikasi lewat `FilePick.pick()`:
+membuka pemilih, memeriksa ekstensi bila pemanggil menyebutkannya, dan
+menampilkan pesan penolakan. Restore memanggilnya tanpa daftar ekstensi; impor
+produk memanggilnya dengan `['xlsx']`.
+
+**Kenapa.** `allowedExtensions` di `file_picker` hanya berlaku untuk
+`FileType.custom`, dan di Android filternya dijalankan oleh file explorer bawaan
+HP yang sering mengabaikannya. Menyaring hanya lewat picker tidak pernah cukup:
+berkas yang salah tetap bisa terpilih. Kalau pemeriksaan itu ditulis di tiap
+pemanggil, aturan yang sama akan berbeda diam-diam suatu saat.
+
+**Konsekuensi yang diterima.**
+- Helper hanya menolak **lebih awal**; ia tidak menggantikan validasi isi.
+  Restore tetap menyerahkan berkas ke `BackupRepository.validate`, dan impor
+  tetap memeriksa header serta isi spreadsheet.
+- Restore sengaja **tidak** memakai `FilePick.readBytes`. Berkas backup bisa
+  besar dan ia menyalinnya ke disk lewat stream; membaca seluruhnya ke memori
+  hanya karena impor butuh bytes akan menaikkan puncak memori restore tanpa
+  manfaat.
+- Pesan penolakan hidup di helper karena helper-lah yang punya `BuildContext`.
+  Tanpa itu setiap pemanggil mengulang teks yang sama.
+
+**Batas.** Berkas tanpa ekstensi ditolak sebagai "bukan ekstensi yang
+diharapkan", bukan diteruskan lalu gagal di parser. Untuk impor itu yang
+diinginkan; kalau nanti ada berkas sah tanpa ekstensi, helper perlu menerima
+pengecualian eksplisit.
+
+Catatan API: `file_picker` 13.3.2 memakai **static** `FilePicker.pickFile()`
+yang mengembalikan `PlatformFile?`. Bentuk lama `FilePicker.platform.pickFiles()`
+masih ada di banyak contoh di internet dan di paket lain, jadi jangan
+menyalinnya tanpa memeriksa sumber paket.
+
+Cross-link: ADR-012 (kenapa helper ini belum bertes), ADR-028 (pola helper
+statis, bukan bloc baru), ADR-040 (validasi isi berkas backup, yang tetap jadi
+tempat aturan sebenarnya).
+
+---
+
+## ADR-061 — Impor produk dari Excel diizinkan; impor transaksi dan ekspor Excel tetap dilarang
+
+**Keputusan.** PRD §1.4 tidak lagi menyatakan impor di dalam aplikasi sebagai
+out-of-scope, dan `AGENTS.md` §6 tidak lagi melarang `in-app CSV import`. Impor
+**produk** dari berkas Excel di dalam aplikasi diizinkan, dengan aturan di
+`.scratch/import-produk-excel/spec.md`. Yang tetap dilarang: impor transaksi atau
+penyesuaian stok, dan ekspor Excel (FR-15).
+
+**Kenapa.** Pemilik sudah menyusun daftar produknya di spreadsheet dan menilai
+input manual satu per satu terlalu lambat untuk ratusan produk. Keputusan lama —
+developer menulis script seed sekali pakai — hanya masuk akal kalau data
+dimasukkan oleh developer, bukan oleh pemilik di tokonya sendiri.
+
+**Konsekuensi yang diterima.**
+- Impor hanya INSERT. Produk yang sudah ada tidak pernah diubah atau dihapus
+  dari berkas, termasuk saat barcode-nya kembar: baris itu dilewati dan
+  dilaporkan, bukan menimpa (ADR-009, ADR-045).
+- Impor menulis harga modal, jadi gerbang PIN ikut berlaku (ADR-007).
+- Script seed tetap ada untuk data demo; ia tidak dihapus dan tidak digantikan
+  (ADR-005).
+- Larangan impor transaksi dan penyesuaian stok dipertahankan supaya fitur ini
+  tidak jadi pintu masuk untuk menyunting riwayat penjualan.
+
+**Batas.** Saat ADR ini ditulis baru tiket 01–02 yang selesai. Tiket 03–04
+kemudian mengunci tiga hal yang tadinya masih rencana: paket pembaca `.xlsx`
+(ADR-062), aturan parser termasuk penolakan desimal (ADR-063, ADR-064), dan
+transaksi tunggal untuk seluruh file (ADR-065). Tiket 05 mengunci perlakuan
+barcode kembar: dilewati, bukan ditimpa (ADR-067). Tiket 06 menambahkan layar
+impor; tiket 07 menutup dokumentasinya. ADR ini tetap yang menjaga agar larangan
+lama tidak dipasang kembali.
+
+Cross-link: ADR-005 (seed), ADR-009 dan ADR-045 (barcode dan produk terjual),
+ADR-011 (ledger stok), ADR-012 (seam pengujian), ADR-038 (kategori
+cari-atau-buat), ADR-060 (pemilihan berkas).
+
+---
+
+## ADR-062 — `.xlsx` dibaca `excel_plus`, bukan `excel` atau `spreadsheet_decoder`
+
+**Keputusan.** Satu-satunya pembaca `.xlsx` di proyek adalah `excel_plus`
+`^2.29.3`, dan hanya `lib/features/product/data/parsers/product_xlsx_parser.dart`
+yang mengimpornya. Pembaca lain tidak ditambahkan.
+
+**Kenapa.** Dua kandidat yang disebut tiket 03 tidak bisa dipakai. `xlsx` sudah
+tidak ada di pub.dev. `excel` 4.0.6 menahan `xml <7`, sementara `pdf` 3.13.1
+menuntut `xml ^7.0.1`; satu resolusi hanya boleh memuat satu versi mayor `xml`,
+jadi memasang `excel` berarti menurunkan `pdf` — dan struk PDF adalah fitur yang
+sudah terverifikasi, bukan korban yang pantas untuk fitur impor.
+`spreadsheet_decoder` terkurung di `xml ^6.5.0`, sama saja. `excel_plus` adalah
+fork aktif (rilis November 2026, 160/160 poin pub, 77 like) yang sudah memakai
+`xml ^7.0.1`, murni Dart, tanpa plugin native — jalan di Android dan di
+`flutter test`.
+
+**Konsekuensi yang diterima.**
+- `csv_plus 1.13.1` ikut masuk sebagai dependensi transitif.
+- Ketergantungan pada fork pihak ketiga. Versi dikunci `^2.29.3`, jadi major
+  berikutnya harus ditinjau manual, bukan ikut naik sendiri.
+- Context7 hanya punya pembungkus Java Apache POI bernama sama; API-nya
+  diverifikasi ke sumber paket terpasang (`Excel.decodeBytes`,
+  `Excel.sheetOrder`, `sheet.rows`, `Data.value` bertipe `CellValue` dengan
+  `FormulaCellValue.cachedValue`), bukan dari ingatan.
+- Parser dipisah ke satu berkas justru supaya penggantian paket hanya menyentuh
+  berkas itu.
+
+**Batas.** Hanya OOXML `.xlsx`. `.xls` (BIFF lama) dan CSV di luar lingkup spec.
+Kalau fork berhenti dirawat, migrasi berarti menulis ulang satu berkas dan
+meninjau ulang ADR-063/ADR-064, bukan membongkar lapisan domain.
+
+Cross-link: ADR-027 (font PDF), ADR-063 dan ADR-064 (aturan parser), ADR-011
+(ledger), ADR-012 (seam pengujian).
+
+---
+
+## ADR-063 — Angka uang dari spreadsheet: titik = pemisah ribuan, desimal ditolak
+
+**Keputusan.** Nilai uang dan kuantitas dibaca sebagai rupiah Indonesia. Sel teks
+dibersihkan dulu: awalan `Rp` dibuang, spasi dibuang, titik dihapus sebagai
+pemisah ribuan, lalu sisa **wajib** cocok `^-?\d+$`. Sel angka Excel diterima
+hanya kalau bulat. Nilai desimal seperti `10.000,50` atau sel `10000.5`
+**ditolak per baris dengan pesan**, tidak dibulatkan dan tidak dipotong.
+
+**Kenapa.** Semua uang di aplikasi `int` rupiah (AGENTS §3, PRD). Pembacaan yang
+"membantu" justru punya dua cara diam-diam salah: pembacaan sadar-locale melihat
+`10.000,50` sebagai 10000,5 lalu membulatkannya, dan pembacaan gaya Inggris
+melihat `10.000` sebagai sepuluh rupiah. Untuk ratusan produk, harga yang salah
+diam-diam jauh lebih mahal daripada satu pesan "ganti sel ini dengan angka".
+Awalan `Rp` diterima karena pemilik memang mengetiknya di spreadsheet.
+
+**Konsekuensi yang diterima.**
+- Harga berdesimal tidak bisa diimpor sama sekali; pemilik harus mengubah selnya.
+  Ini disengaja dan disebut di pesan galat.
+- Sel rumus memakai `cachedValue`. Kalau berkas dibuat generator yang tidak
+  menyimpan hasil hitung (mis. openpyxl tanpa `data_only`), barisnya ditolak
+  dengan pesan "rumus yang belum dihitung", bukan ditebak.
+- Angka negatif tetap terbaca di parser lalu ditolak di validasi baris, supaya
+  pesannya seragam dengan form manual.
+
+**Batas.** Keputusan ini mengasumsikan konvensi angka Indonesia. Berkas yang
+dibuat di locale yang memakai `.` sebagai desimal akan terbaca salah
+(`10.000` → 10000). Diterima karena isi file dan seluruh UI berbahasa Indonesia;
+kalau nanti perlu, jawabannya menambah catatan format, bukan deteksi locale
+diam-diam.
+
+Cross-link: ADR-062, ADR-064, ADR-011.
+
+---
+
+## ADR-064 — Parser `.xlsx` murni; galat file membatalkan semuanya, galat baris hanya barisnya
+
+**Keputusan.** `ProductXlsxParser.parse(Uint8List)` murni — tanpa file, database,
+platform, atau UI — dan mengembalikan dua daftar: baris valid + galat per nomor
+baris. Header adalah **baris pertama yang berisi apa pun**; tidak peka
+kapitalisasi dan spasi berlebih; kolom asing diabaikan; header kembar memakai
+yang paling kiri. Yang membatalkan **seluruh file**: kolom wajib (`Nama`,
+`Harga Jual`) hilang, file tidak bisa dibaca, lebih dari 5 MB, atau lebih dari
+2.000 baris data. Yang hanya membatalkan **satu baris**: nilai salah, nama kosong,
+angka desimal, rumus tanpa cache. Baris kosong sepenuhnya diabaikan dan tetap
+memakan nomor, jadi nomor baris yang dilaporkan sama dengan yang dilihat pemilik
+di Excel.
+
+**Kenapa.** Spec user story 8 menuntut satu baris rusak tidak membuang 300 baris
+lain — itu perilaku yang membuat impor berguna. Tapi file tanpa `Nama`/`Harga
+Jual` tidak bisa ditafsirkan sama sekali; memperlakukannya sebagai 2.000 galat
+baris hanya menyembunyikan penyebabnya. Pemisahan murni menjaga parser bisa diuji
+tanpa Drift atau widget (ADR-012) dan siap dipindah ke isolate kalau batas ukuran
+dinaikkan. Ia juga mencegah parser tumbuh pengetahuan database: "barcode ini
+sudah dipakai?" adalah urusan repository (tiket 05), bukan parser.
+
+**Konsekuensi yang diterima.**
+- Judul di atas tabel (`Daftar Produk` di baris 1) membuat impor gagal dengan
+  "Kolom wajib tidak ditemukan", karena baris itu dianggap header. Spec memang
+  menetapkan header di baris pertama file.
+- Parser tidak pernah melaporkan barcode duplikat; ia tidak melihat database.
+- Hanya sheet pertama yang dibaca; sheet lain diabaikan tanpa pesan.
+
+**Batas.** 5 MB dan 2.000 baris adalah angka spec, bukan hasil pengukuran;
+seluruh berkas dibaca ke memori. Kalau batas dinaikkan, parser perlu streaming
+atau isolate — antarmuka `parse(Uint8List)` yang sekarang sudah memisahkan
+keputusan itu dari pemanggil.
+
+Cross-link: ADR-012, ADR-062, ADR-063, ADR-065, ADR-061.
+
+---
+
+## ADR-065 — Impor produk menulis seluruh file dalam satu transaksi; kategori ikut dibatalkan
+
+**Keputusan.** `ImportProducts` → `ProductRepository.importProducts` →
+`ProductDao.runInTransaction` (pembungkus tipis Drift `transaction()`). Di dalam
+transaksi itu: kategori dicari-atau-dibuat lewat `CategoryDao.findOrCreateCategory`,
+lalu tiap produk ditulis lewat `ProductDao.addProduct` — jalur stok awal yang
+sudah mencatat ledger. Validasi bentuk baris dijalankan **sebelum** transaksi
+dibuka; kegagalan apa pun setelahnya membatalkan semuanya, termasuk kategori
+baru.
+
+**Kenapa.** Impor separuh jadi lebih buruk daripada tidak impor: pemilik tidak
+bisa tahu baris mana yang sudah masuk, dan impor ulang akan menduplikasi sisanya.
+Baris ledger yatim akan merusak satu-satunya riwayat stok (ADR-011). Membuat
+kategori di luar transaksi meninggalkan kategori kosong ketika insert produk
+gagal — pola yang sudah diterima untuk jalur form (ADR-038) tapi tidak boleh
+disalin ke jalur massal, karena satu baris buruk bisa membatalkan 2.000. Memakai
+`addProduct` menjaga hanya ada **satu** jalan mengubah stok sekaligus
+memanfaatkan pemetaan galat `UNIQUE` barcode yang sudah ada di
+`_mapWriteError`.
+
+**Konsekuensi yang diterima.**
+- Drift menyimpan transaksi di Zone, jadi DAO lain yang memakai database yang
+  sama ikut di dalamnya. `runInTransaction` ada untuk membuat maksud itu terbaca
+  di repository, bukan karena Drift butuh helper.
+- Impor tetap **INSERT saja** (ADR-061): tidak pernah memperbarui atau menghapus
+  produk yang sudah ada.
+- Kegagalan yang datang dari SQLite tidak membawa nomor baris, karena yang
+  melempar bukan loop validasi. Barcode kembar tidak lagi sampai ke SQLite:
+  baris itu dilewati lebih dulu dan dilaporkan dengan nomor barisnya (ADR-067).
+
+**Batas.** Satu transaksi memegang kunci tulis selama seluruh berkas diproses;
+batas 2.000 baris yang menjaga durasinya pendek. Tidak ada mode "impor yang
+berhasil sebagian" — kalau gagal, tidak ada satu baris pun yang masuk.
+
+Cross-link: ADR-011, ADR-038, ADR-045, ADR-061, ADR-066.
+
+---
+
+## ADR-066 — Stok awal 0 tidak menulis baris `stock_movements`
+
+**Keputusan.** `ProductDao.addProduct` menulis baris ledger hanya kalau stok awal
+**bukan nol**. Produk dengan stok awal 0 tetap dibuat, dengan `stock = 0`, dan
+tanpa baris ledger. Impor Excel memakai jalur yang sama, jadi aturan ini berlaku
+untuk impor dan form manual sekaligus. Kalimat tiket 04 yang semula "tepat satu
+baris ledger per produk" sudah dikoreksi menjadi "selama stok awal bukan nol".
+
+**Kenapa.** ADR-011 berbunyi "setiap **perubahan** stok menulis tepat satu baris".
+Menambah 0 bukan perubahan. Menulis `in 0` untuk setiap produk yang stoknya belum
+dihitung hanya menambah noise di riwayat stok, dan lebih penting: membuat impor
+berperilaku beda dari menambah produk lewat form untuk masukan yang sama.
+
+**Konsekuensi yang diterima.**
+- Produk berstok 0 hasil impor muncul normal di daftar Produk, bisa diedit dan
+  di-restock; ledger-nya mulai dari restock pertama yang nyata.
+- `products.stock` tetap sumber kebenaran, ledger tetap riwayat. Jumlah ledger
+  per produk tidak harus sama dengan stok awalnya.
+- Tes impor menegaskan 3 produk → 2 baris ledger untuk kasus ini.
+
+**Batas.** Skrip rekonsiliasi tidak boleh mengasumsikan satu baris ledger per
+produk; baris awal yang tidak ada berarti "mulai dari 0". Pemilik memutuskan
+2026-12-01 setelah ditawari versi harfiah (menulis `in 0`), dan memilih perilaku
+sekarang.
+
+Cross-link: ADR-011, ADR-065.
+
+---
+
+## ADR-067 — Barcode kembar saat impor: lewati dan laporkan, dengan dua alasan yang dibedakan
+
+**Keputusan.** `ProductRepository.importProducts` memeriksa barcode per baris **di
+dalam transaksi impor**. Barcode dipangkas lebih dulu; kosong berarti `null`, dan
+baris tanpa barcode tidak ikut aturan ini. Kalau barcode sudah dipakai produk
+mana pun di database, baris itu masuk `ImportSummary.skipped` dengan alasan
+`Barcode X sudah ada di database`. Kalau barcode yang sama muncul lagi di berkas
+yang sedang diimpor, baris kedua (dan seterusnya) dilewati dengan alasan
+`Barcode X kembar di dalam file (sudah dipakai baris N)`. Baris pertama yang
+memakai barcode itu tetap masuk. Baris yang dilewati tidak membuat kategori dan
+tidak menulis ledger; produk lama tidak disentuh sama sekali, sehingga mengimpor
+ulang berkas yang sama aman.
+
+**Kenapa.** Impor hanya menambah (ADR-061), jadi "barcode sudah dipakai" bukan
+kondisi yang boleh diperbaiki dengan menimpa: menimpa berarti harga, modal, dan
+stok yang sudah dirapikan pemilik berubah tanpa persetujuannya, dan riwayat
+penjualan produk itu bisa menunjuk ke data yang berbeda. Membatalkan seluruh
+berkas karena satu barcode kembar juga salah — 1.999 baris lain tidak bersalah,
+dan pemilik harus memilah sendiri berkasnya. Lewati-dan-laporkan adalah
+satu-satunya pilihan yang mempertahankan kedua aturan lama: barcode unik
+(ADR-009) dan produk ber-riwayat tidak boleh dirusak (ADR-045).
+
+Dua alasan dibedakan karena tindakan pemiliknya berbeda. "Sudah ada di database"
+berarti produknya memang sudah pernah masuk — yang dicari produk lama, bukan
+berkas. "Kembar di dalam file" berarti berkasnya sendiri yang salah, dan nomor
+baris pertama disebut supaya pemilik bisa membandingkan kedua baris. Satu pesan
+"barcode duplikat" untuk keduanya akan membuat pemilik mencari produk yang tidak
+ada di daftar.
+
+Pemeriksaan sengaja terjadi **di dalam** transaksi yang sama dengan insert, bukan
+di UI atau parser. Parser murni tidak boleh menyentuh database (ADR-064), dan
+pemeriksaan di luar transaksi bisa disela tulisan lain di antara cek dan insert. `getProductByBarcode` tidak menyaring `isActive`: produk nonaktif
+tetap menempati index unik, jadi menambahkannya akan gagal di SQLite kalau
+pemeriksaan ini melewatkannya.
+
+**Konsekuensi yang diterima.**
+- Pratinjau hanya tahu galat parser. Baris yang akan dilewati karena barcode baru
+  diketahui saat impor, jadi angka "dilewati" di ringkasan bisa lebih besar
+  daripada daftar di pratinjau. Dialog pratinjau menuliskan ini di muka, dan
+  ringkasan akhir menggabungkan galat parser + `ImportSummary.skipped` supaya
+  satu angka "dilewati" cocok dengan daftar yang ditampilkan.
+- Urutan baris menentukan pemenang: baris pertama yang memakai barcode masuk,
+  bukan baris yang "lebih lengkap". Aturannya bisa ditebak dari pesannya dan
+  tidak perlu pemilihan otomatis yang tidak diminta.
+- Barcode milik produk nonaktif juga dilewati, dan pesannya tetap "sudah ada di
+  database". Pemilik harus mengaktifkan atau mengubah produk lama itu; impor
+  tidak akan pernah mengambil alih barcodenya.
+- Baris yang dilewati tidak membuat kategori baru, jadi impor berkas yang seluruh
+  barisnya ber-barcode lama tidak meninggalkan kategori kosong.
+- `ImportSummary.skipped` sekarang benar-benar berisi; jangan menampilkan angka
+  "dilewati" dari sumber lain tanpa menggabungkannya dengan galat parser.
+
+**Batas.** Tidak ada mode "timpa produk lama" dan tidak akan ditambahkan lewat
+jalur ini tanpa ADR baru. Satu-satunya cara memperbarui produk tetap form produk
+(ber-PIN untuk harga/modal). Tes di
+`test/features/product/import_products_test.dart` mengunci: baris kedua di
+berkas dilewati sementara baris pertama masuk, produk lama identik setelah impor
+(nama, harga jual, modal, stok, barcode), impor ulang tidak menambah produk
+ber-barcode, dan baris tanpa barcode tidak ikut terlempar.
+
+Cross-link: ADR-009, ADR-045, ADR-061, ADR-064, ADR-065, ADR-066.

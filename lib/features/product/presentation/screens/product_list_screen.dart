@@ -14,6 +14,7 @@ import 'package:henshin/features/product/domain/entities/product.dart';
 import 'package:henshin/features/product/presentation/bloc/product_bloc.dart';
 import 'package:henshin/features/product/presentation/bloc/product_event.dart';
 import 'package:henshin/features/product/presentation/bloc/product_state.dart';
+import 'package:henshin/features/product/presentation/import_products_action.dart';
 import 'package:henshin/features/product/presentation/screens/product_form_screen.dart';
 import 'package:henshin/features/product/presentation/widgets/product_action_sheet.dart';
 import 'package:henshin/features/product/presentation/widgets/stock_sheet.dart';
@@ -123,6 +124,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
     _search.text = code;
     setState(() => _keyword = code);
   }
+
+  /// Impor massal: PIN, pilih file, pratinjau, lalu tulis dalam satu transaksi.
+  /// Tidak lewat bloc — layar memanggil use case langsung, seperti
+  /// `RestoreAction` (ADR-028). Daftar tetap segar karena stream reaktif.
+  Future<void> _openImport() => ImportProductsAction.run(context);
 
   /// Satu sheet untuk semua aksi baris: baris produk di desain v2 tidak punya
   /// ikon, jadi Ubah/Restok/Koreksi/Hapus tidak punya tempat lain (ADR-053).
@@ -293,7 +299,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
         ),
       ),
       // Tombol melayang di atas bottom nav shell, sama seperti PayBar di Kasir.
-      bottomNavigationBar: _AddProductBar(onPressed: _openForm),
+      bottomNavigationBar: _AddProductBar(
+        onImport: _openImport,
+        onPressed: _openForm,
+      ),
     );
   }
 }
@@ -450,8 +459,9 @@ class _ProductRow extends StatelessWidget {
 }
 
 class _AddProductBar extends StatelessWidget {
-  const _AddProductBar({required this.onPressed});
+  const _AddProductBar({required this.onImport, required this.onPressed});
 
+  final VoidCallback onImport;
   final VoidCallback onPressed;
 
   @override
@@ -471,14 +481,31 @@ class _AddProductBar extends StatelessWidget {
             AppSpacing.s3,
           ),
           // Tinggi dipatok: Column tanpa batas di slot bottomNavigationBar
-          // memakan seluruh layar (ADR-051). Di sini satu tombol saja, tapi
-          // SizedBox-nya tetap yang menahan tingginya.
+          // memakan seluruh layar (ADR-051). Di sini satu baris tombol saja,
+          // tapi SizedBox-nya tetap yang menahan tingginya.
           child: SizedBox(
             height: AppSpacing.tapPrimary,
-            child: ElevatedButton.icon(
-              onPressed: onPressed,
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah produk'),
+            child: Row(
+              children: [
+                // Sekunder: impor jarang dipakai, jadi tidak boleh bersaing
+                // warna dengan "Tambah produk" yang dipakai setiap hari.
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton(
+                    onPressed: onImport,
+                    child: const Text('Impor Excel'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+                Expanded(
+                  flex: 3,
+                  child: ElevatedButton.icon(
+                    onPressed: onPressed,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Tambah produk'),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -98,6 +98,9 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
       final id = await into(products).insert(product);
 
       final initialStock = product.stock.present ? product.stock.value : 0;
+      // Stok 0 bukan perubahan stok, jadi tidak menulis baris ledger. Impor
+      // Excel memakai jalur ini juga, supaya hasilnya sama dengan tambah
+      // produk manual (ADR-011).
       if (initialStock != 0) {
         await into(stockMovements).insert(
           StockMovementsCompanion.insert(
@@ -111,6 +114,17 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
 
       return id;
     });
+  }
+
+  /// Menjalankan [action] sebagai satu transaksi database.
+  ///
+  /// Semua DAO yang memakai database yang sama ikut berada di dalam transaksi
+  /// ini (Drift menyimpannya di Zone), jadi impor produk bisa menulis kategori
+  /// dan produk sekaligus dan tetap atomik. Dipakai [TransactionDao] dengan
+  /// pola yang sama lewat `transaction()` langsung; helper ini hanya membuat
+  /// maksudnya eksplisit di repository.
+  Future<T> runInTransaction<T>(Future<T> Function() action) {
+    return transaction(action);
   }
 
   /// Sengaja tidak menyentuh kolom `stock`: satu-satunya jalan mengubah stok

@@ -73,7 +73,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.bg,
-      appBar: AppBar(title: const Text('Pembayaran')),
+      appBar: AppBar(
+        title: Text(
+          'Pembayaran',
+          style: AppTextStyle.title.copyWith(color: AppColor.ink),
+        ),
+      ),
       body: SafeArea(
         child: BlocConsumer<CartBloc, CartState>(
           listenWhen: (p, c) => p.status != c.status,

@@ -10,6 +10,12 @@ on:
 permissions:
   contents: write   # gh release create
 
+# Dua merge berdekatan harus antre: nomor build dihitung dari tag rilis yang
+# sudah ada, jadi dua job paralel bisa menghasilkan nomor yang sama.
+concurrency:
+  group: henshin-apk-release
+  cancel-in-progress: false
+
 jobs:
   build:
     # `closed` juga terpicu oleh PR yang ditutup tanpa merge.
@@ -35,13 +41,69 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+      # MAJOR.MINOR.PATCH milik pubspec.yaml (dinaikkan manual); BUILD dihitung
+      # dari tag rilis terakhir supaya naik tepat sekali per build yang terbit.
+      # Tag lama `build-N` ikut dibaca sebagai penyambung nomor.
+      - name: Tentukan versi (MAJOR.MINOR.PATCH+BUILD)
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RAW=$(sed -nE 's/^version:[[:space:]]*//p' pubspec.yaml | head -n 1 \
+            | sed -E 's/[[:space:]]*#.*$//' | tr -d '[:space:]"')
+          NAME=${RAW%%+*}
+
+          if [[ ! "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version di pubspec.yaml harus MAJOR.MINOR.PATCH (dapat: '$RAW')"
+            exit 1
+          fi
+
+          FLOOR=0
+          if [[ "$RAW" == *+* ]]; then
+            FLOOR=${RAW##*+}
+            if [[ ! "$FLOOR" =~ ^[0-9]+$ ]]; then
+              echo "::error::build number di pubspec.yaml harus angka (dapat: '$FLOOR')"
+              exit 1
+            fi
+          fi
+
+          LAST=$(git ls-remote --tags origin \
+            | awk '{print $2}' \
+            | sed -nE 's#^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+\+([0-9]+)$#\1#p; s#^refs/tags/build-([0-9]+)$#\1#p' \
+            | sort -n | tail -n 1)
+          LAST=${LAST:-0}
+          if (( LAST < FLOOR )); then LAST=$FLOOR; fi
+          BUILD=$((LAST + 1))
+
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "full=$NAME+$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Rilis: $NAME+$BUILD"
+      - name: Build APK
+        run: >-
+          flutter build apk --release
+          --build-name=${{ steps.version.outputs.name }}
+          --build-number=${{ steps.version.outputs.code }}
+      # Flag build bisa saja tidak sampai ke manifest; periksa hasilnya sebelum
+      # artefak dinamai dan diterbitkan.
+      - name: Verifikasi versi di APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          LINE=$("$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk | head -n 1)
+          grep -Fq "versionCode='${{ steps.version.outputs.code }}'" <<<"$LINE"
+          grep -Fq "versionName='${{ steps.version.outputs.name }}'" <<<"$LINE"
+          echo "APK: versionName=${{ steps.version.outputs.name }} versionCode=${{ steps.version.outputs.code }}"
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv build/app/outputs/flutter-apk/app-release.apk henshin-${{ github.run_number }}.apk
-          gh release create "build-${{ github.run_number }}" henshin-${{ github.run_number }}.apk \
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.full }}"
+          mv build/app/outputs/flutter-apk/app-release.apk "henshin-${VERSION}.apk"
+          gh release create "v${VERSION}" "henshin-${VERSION}.apk" \
             --target "${{ github.event.pull_request.merge_commit_sha }}" \
-            --title "Henshin build #${{ github.run_number }}" \
+            --title "Henshin ${VERSION}" \
             --prerelease --generate-notes

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:henshin/core/theme/app_color.dart';
 import 'package:henshin/core/theme/app_radius.dart';
 import 'package:henshin/core/theme/app_spacing.dart';
+import 'package:henshin/core/theme/app_text_style.dart';
 import 'package:henshin/features/setting/domain/entities/store_info.dart';
 import 'package:henshin/features/setting/domain/repositories/settings_repository.dart';
 import 'package:henshin/injection_container.dart';
@@ -77,17 +78,16 @@ class _StoreInfoScreenState extends State<StoreInfoScreen> {
       setState(() => _saving = false);
 
       result.fold(
-        (failure) => ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(failure.message))),
+        (failure) =>
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(failure.message))),
         (_) => Navigator.of(context).pop(true),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
     }
   }
 
@@ -97,7 +97,10 @@ class _StoreInfoScreenState extends State<StoreInfoScreen> {
       backgroundColor: AppColor.bg,
       appBar: AppBar(
         backgroundColor: AppColor.bg,
-        title: const Text('Info Toko'),
+        title: Text(
+          'Info Toko',
+          style: AppTextStyle.title.copyWith(color: AppColor.ink),
+        ),
       ),
       body: SafeArea(
         child: _loading

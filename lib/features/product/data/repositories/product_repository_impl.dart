@@ -6,6 +6,7 @@ import 'package:henshin/features/product/data/model/product_model.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/product_import.dart';
 import '../../domain/repositories/product_repository.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
@@ -57,13 +58,7 @@ class ProductRepositoryImpl implements ProductRepository {
     }
 
     try {
-      final existing = await _categoryDao.findCategoryByName(trimmed);
-      if (existing != null) return Right(existing.id);
-      return Right(
-        await _categoryDao.addCategory(
-          CategoriesCompanion.insert(name: trimmed),
-        ),
-      );
+      return Right(await _categoryDao.findOrCreateCategory(trimmed));
     } catch (e) {
       return Left(DatabaseFailure('Gagal menyimpan kategori: $e'));
     }
@@ -232,6 +227,109 @@ class ProductRepositoryImpl implements ProductRepository {
       return const Right(null);
     } catch (e) {
       return Left(DatabaseFailure('Gagal mencatat koreksi stok: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ImportSummary>> importProducts(
+    List<ImportProductRow> rows,
+  ) async {
+    if (rows.isEmpty) {
+      return const Left(
+        ValidationFailure('Tidak ada baris valid untuk diimpor'),
+      );
+    }
+
+    // Divalidasi lebih dulu supaya kesalahan data tidak membuka transaksi.
+    for (final row in rows) {
+      final invalid = _validate(
+        name: row.name,
+        price: row.price,
+        costPrice: row.costPrice,
+        stock: row.stock,
+        lowStockThreshold: row.lowStockThreshold,
+      );
+      if (invalid != null) {
+        return Left(
+          ValidationFailure('Baris ${row.rowNumber}: ${invalid.message}'),
+        );
+      }
+    }
+
+    try {
+      final summary = await _productDao.runInTransaction(() async {
+        final added = <int>[];
+        final skipped = <ImportSkippedRow>[];
+        // Baris pertama yang memakai tiap barcode, supaya baris berikutnya bisa
+        // dilaporkan sebagai "kembar di dalam file" — bukan sekadar "sudah ada
+        // di database" yang membuat pemilik mencari produk yang tidak ada.
+        final firstRowByBarcode = <String, int>{};
+
+        for (final row in rows) {
+          final barcode = _blankToNull(row.barcode);
+
+          if (barcode != null) {
+            final firstRow = firstRowByBarcode[barcode];
+            if (firstRow != null) {
+              skipped.add(
+                ImportSkippedRow(
+                  rowNumber: row.rowNumber,
+                  reason:
+                      'Barcode $barcode kembar di dalam file '
+                      '(sudah dipakai baris $firstRow)',
+                ),
+              );
+              continue;
+            }
+            firstRowByBarcode[barcode] = row.rowNumber;
+
+            // Diperiksa di transaksi yang sama dengan insert: impor hanya
+            // menambah, dan produk lama tidak boleh tersentuh (ADR-009,
+            // ADR-045). Barcode produk nonaktif tetap menempati index unik,
+            // jadi pemeriksaan ini tidak menyaring `isActive`.
+            if (await _productDao.getProductByBarcode(barcode) != null) {
+              skipped.add(
+                ImportSkippedRow(
+                  rowNumber: row.rowNumber,
+                  reason: 'Barcode $barcode sudah ada di database',
+                ),
+              );
+              continue;
+            }
+          }
+
+          final categoryName = row.categoryName.trim().isEmpty
+              ? 'Umum'
+              : row.categoryName.trim();
+          // Dicari-atau-dibuat di dalam transaksi: kalau insert produk gagal,
+          // kategori baru ikut dibatalkan (ADR-038).
+          final categoryId = await _categoryDao.findOrCreateCategory(
+            categoryName,
+          );
+
+          added.add(
+            await _productDao.addProduct(
+              ProductModel.toInsertCompanion(
+                NewProduct(
+                  name: row.name.trim(),
+                  price: row.price,
+                  costPrice: row.costPrice,
+                  stock: row.stock,
+                  lowStockThreshold: row.lowStockThreshold,
+                  categoryId: categoryId,
+                  barcode: barcode,
+                ),
+              ),
+            ),
+          );
+        }
+
+        return ImportSummary(addedCount: added.length, skipped: skipped);
+      });
+
+      return Right(summary);
+    } catch (e) {
+      return Left(_mapWriteError(e, 'mengimpor'));
     }
   }
 

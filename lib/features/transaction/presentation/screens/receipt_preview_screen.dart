@@ -107,7 +107,10 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
       backgroundColor: AppColor.bg,
       appBar: AppBar(
         backgroundColor: AppColor.bg,
-        title: Text(widget.isReprint ? 'Cetak Ulang Struk' : 'Struk'),
+        title: Text(
+          widget.isReprint ? 'Cetak Ulang Struk' : 'Struk',
+          style: AppTextStyle.title.copyWith(color: AppColor.ink),
+        ),
         actions: [
           if (receipt != null)
             IconButton(

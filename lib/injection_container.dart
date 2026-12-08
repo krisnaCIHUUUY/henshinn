@@ -15,6 +15,7 @@ import 'package:henshin/features/product/domain/usecases/add_product.dart';
 import 'package:henshin/features/product/domain/usecases/delete_product.dart';
 import 'package:henshin/features/product/domain/usecases/find_or_create_category.dart';
 import 'package:henshin/features/product/domain/usecases/get_product_by_barcode.dart';
+import 'package:henshin/features/product/domain/usecases/import_products.dart';
 import 'package:henshin/features/product/domain/usecases/update_product.dart';
 import 'package:henshin/features/product/domain/usecases/watch_frequent_products.dart';
 import 'package:henshin/features/product/presentation/bloc/product_bloc.dart';
@@ -78,6 +79,7 @@ void initDependencies() {
   sl.registerLazySingleton<WatchFrequentProducts>(
     () => WatchFrequentProducts(sl()),
   );
+  sl.registerLazySingleton<ImportProducts>(() => ImportProducts(sl()));
   sl.registerFactory<ProductBloc>(
     () => ProductBloc(
       repository: sl(),

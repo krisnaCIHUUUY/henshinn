@@ -189,7 +189,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         backgroundColor: AppColor.bg,
         appBar: AppBar(
           backgroundColor: AppColor.bg,
-          title: Text(_isEdit ? 'Ubah produk' : 'Tambah produk'),
+          title: Text(
+            _isEdit ? 'Ubah produk' : 'Tambah produk',
+            style: AppTextStyle.title.copyWith(color: AppColor.ink),
+          ),
         ),
         body: SafeArea(
           child: Form(

@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:henshin/core/errors/failures.dart';
 import 'package:henshin/core/theme/app_color.dart';
+import 'package:henshin/core/utils/file_pick.dart';
 import 'package:henshin/features/setting/domain/repositories/backup_repository.dart';
 import 'package:henshin/features/setting/presentation/pin_gate.dart';
 import 'package:henshin/injection_container.dart';
@@ -27,12 +28,11 @@ abstract final class RestoreAction {
     }
     if (!context.mounted) return;
 
-    // FileType.any tanpa allowedExtensions: filter ekstensi di Android
-    // dikerjakan file explorer bawaan HP dan sering diabaikan, jadi kita
-    // memvalidasi sendiri di `BackupRepository.validate` (dan memang harus).
-    final picked = await FilePicker.pickFile(
+    // Tanpa batasan ekstensi: file backup bisa dinamai apa saja, dan isinya
+    // tetap divalidasi di `BackupRepository.validate`.
+    final picked = await FilePick.pick(
+      context,
       dialogTitle: 'Pilih file backup Henshin',
-      type: FileType.any,
     );
     if (picked == null || !context.mounted) return;
 
