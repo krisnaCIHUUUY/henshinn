@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sembilan gaya teks desain v2, satu keluarga font.
 ///

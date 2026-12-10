@@ -21,7 +21,7 @@ mixin _$ProductEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductEvent);
 }
 
 
@@ -30,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ProductEvent()';
+    return 'ProductEvent()';
 }
 
 
@@ -252,7 +252,7 @@ class ProductStarted implements ProductEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductStarted);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductStarted);
 }
 
 
@@ -261,7 +261,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ProductEvent.started()';
+    return 'ProductEvent.started()';
 }
 
 
@@ -284,7 +284,7 @@ class ProductSubscriptionRequested implements ProductEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductSubscriptionRequested);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductSubscriptionRequested);
 }
 
 
@@ -293,7 +293,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ProductEvent.subscriptionRequested()';
+    return 'ProductEvent.subscriptionRequested()';
 }
 
 
@@ -316,7 +316,7 @@ class ProductCategoriesRequested implements ProductEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductCategoriesRequested);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductCategoriesRequested);
 }
 
 
@@ -325,7 +325,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ProductEvent.categoriesRequested()';
+    return 'ProductEvent.categoriesRequested()';
 }
 
 
@@ -353,16 +353,18 @@ $ProductByCategoryRequestedCopyWith<ProductByCategoryRequested> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductByCategoryRequested&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductByCategoryRequested&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,categoryId);
+int get hashCode {
+    return Object.hash(runtimeType,categoryId);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.byCategoryRequested(categoryId: $categoryId)';
+    return 'ProductEvent.byCategoryRequested(categoryId: $categoryId)';
 }
 
 
@@ -419,16 +421,18 @@ $ProductSearchQueryChangedCopyWith<ProductSearchQueryChanged> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductSearchQueryChanged&&(identical(other.keyword, keyword) || other.keyword == keyword));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductSearchQueryChanged&&(identical(other.keyword, keyword) || other.keyword == keyword));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,keyword);
+int get hashCode {
+    return Object.hash(runtimeType,keyword);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.searchQueryChanged(keyword: $keyword)';
+    return 'ProductEvent.searchQueryChanged(keyword: $keyword)';
 }
 
 
@@ -485,16 +489,18 @@ $ProductAddedCopyWith<ProductAdded> get copyWith => _$ProductAddedCopyWithImpl<P
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductAdded&&(identical(other.product, product) || other.product == product));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductAdded&&(identical(other.product, product) || other.product == product));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,product);
+int get hashCode {
+    return Object.hash(runtimeType,product);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.added(product: $product)';
+    return 'ProductEvent.added(product: $product)';
 }
 
 
@@ -551,16 +557,18 @@ $ProductUpdatedCopyWith<ProductUpdated> get copyWith => _$ProductUpdatedCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductUpdated&&(identical(other.product, product) || other.product == product));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductUpdated&&(identical(other.product, product) || other.product == product));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,product);
+int get hashCode {
+    return Object.hash(runtimeType,product);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.updated(product: $product)';
+    return 'ProductEvent.updated(product: $product)';
 }
 
 
@@ -617,16 +625,18 @@ $ProductDeletedCopyWith<ProductDeleted> get copyWith => _$ProductDeletedCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductDeleted&&(identical(other.productId, productId) || other.productId == productId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductDeleted&&(identical(other.productId, productId) || other.productId == productId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,productId);
+int get hashCode {
+    return Object.hash(runtimeType,productId);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.deleted(productId: $productId)';
+    return 'ProductEvent.deleted(productId: $productId)';
 }
 
 
@@ -678,7 +688,7 @@ class ProductLowStockRequested implements ProductEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductLowStockRequested);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductLowStockRequested);
 }
 
 
@@ -687,7 +697,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ProductEvent.lowStockRequested()';
+    return 'ProductEvent.lowStockRequested()';
 }
 
 
@@ -717,16 +727,18 @@ $ProductRestockedCopyWith<ProductRestocked> get copyWith => _$ProductRestockedCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductRestocked&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.qty, qty) || other.qty == qty)&&(identical(other.note, note) || other.note == note));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductRestocked&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.qty, qty) || other.qty == qty)&&(identical(other.note, note) || other.note == note));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,productId,qty,note);
+int get hashCode {
+    return Object.hash(runtimeType,productId,qty,note);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.restocked(productId: $productId, qty: $qty, note: $note)';
+    return 'ProductEvent.restocked(productId: $productId, qty: $qty, note: $note)';
 }
 
 
@@ -787,16 +799,18 @@ $ProductStockAdjustedCopyWith<ProductStockAdjusted> get copyWith => _$ProductSto
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductStockAdjusted&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.newStock, newStock) || other.newStock == newStock)&&(identical(other.note, note) || other.note == note));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductStockAdjusted&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.newStock, newStock) || other.newStock == newStock)&&(identical(other.note, note) || other.note == note));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,productId,newStock,note);
+int get hashCode {
+    return Object.hash(runtimeType,productId,newStock,note);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.stockAdjusted(productId: $productId, newStock: $newStock, note: $note)';
+    return 'ProductEvent.stockAdjusted(productId: $productId, newStock: $newStock, note: $note)';
 }
 
 
@@ -855,16 +869,18 @@ $ProductBarcodeScannedCopyWith<ProductBarcodeScanned> get copyWith => _$ProductB
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductBarcodeScanned&&(identical(other.barcode, barcode) || other.barcode == barcode));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductBarcodeScanned&&(identical(other.barcode, barcode) || other.barcode == barcode));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,barcode);
+int get hashCode {
+    return Object.hash(runtimeType,barcode);
+}
 
 @override
 String toString() {
-  return 'ProductEvent.barcodeScanned(barcode: $barcode)';
+    return 'ProductEvent.barcodeScanned(barcode: $barcode)';
 }
 
 

@@ -65,6 +65,7 @@ dependencies:
   # memakai xml ^7.
   excel_plus: ^2.29.3
 
+  material_ui: ^1.13.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

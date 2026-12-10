@@ -26,16 +26,21 @@ $PinStateCopyWith<PinState> get copyWith => _$PinStateCopyWithImpl<PinState>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinState&&(identical(other.status, status) || other.status == status)&&(identical(other.hasPin, hasPin) || other.hasPin == hasPin)&&(identical(other.lockedFor, lockedFor) || other.lockedFor == lockedFor)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  final _this = this as PinState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinState&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.hasPin, _this.hasPin) || other.hasPin == _this.hasPin)&&(identical(other.lockedFor, _this.lockedFor) || other.lockedFor == _this.lockedFor)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,hasPin,lockedFor,errorMessage);
+int get hashCode {
+  final _this = this as PinState;
+  return Object.hash(runtimeType,_this.status,_this.hasPin,_this.lockedFor,_this.errorMessage);
+}
 
 @override
 String toString() {
-  return 'PinState(status: $status, hasPin: $hasPin, lockedFor: $lockedFor, errorMessage: $errorMessage)';
+  final _this = this as PinState;
+  return 'PinState(status: ${_this.status}, hasPin: ${_this.hasPin}, lockedFor: ${_this.lockedFor}, errorMessage: ${_this.errorMessage})';
 }
 
 
@@ -228,16 +233,18 @@ _$PinStateCopyWith<_PinState> get copyWith => __$PinStateCopyWithImpl<_PinState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PinState&&(identical(other.status, status) || other.status == status)&&(identical(other.hasPin, hasPin) || other.hasPin == hasPin)&&(identical(other.lockedFor, lockedFor) || other.lockedFor == lockedFor)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PinState&&(identical(other.status, status) || other.status == status)&&(identical(other.hasPin, hasPin) || other.hasPin == hasPin)&&(identical(other.lockedFor, lockedFor) || other.lockedFor == lockedFor)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,hasPin,lockedFor,errorMessage);
+int get hashCode {
+    return Object.hash(runtimeType,status,hasPin,lockedFor,errorMessage);
+}
 
 @override
 String toString() {
-  return 'PinState(status: $status, hasPin: $hasPin, lockedFor: $lockedFor, errorMessage: $errorMessage)';
+    return 'PinState(status: $status, hasPin: $hasPin, lockedFor: $lockedFor, errorMessage: $errorMessage)';
 }
 
 

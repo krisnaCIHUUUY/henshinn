@@ -26,16 +26,21 @@ $ProductStateCopyWith<ProductState> get copyWith => _$ProductStateCopyWithImpl<P
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.products, products)&&const DeepCollectionEquality().equals(other.searchResults, searchResults)&&const DeepCollectionEquality().equals(other.categories, categories)&&const DeepCollectionEquality().equals(other.lowStockProducts, lowStockProducts)&&(identical(other.writeCount, writeCount) || other.writeCount == writeCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.scannedProduct, scannedProduct) || other.scannedProduct == scannedProduct));
+  final _this = this as ProductState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductState&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.products, _this.products)&&const DeepCollectionEquality().equals(other.searchResults, _this.searchResults)&&const DeepCollectionEquality().equals(other.categories, _this.categories)&&const DeepCollectionEquality().equals(other.lowStockProducts, _this.lowStockProducts)&&(identical(other.writeCount, _this.writeCount) || other.writeCount == _this.writeCount)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.scannedProduct, _this.scannedProduct) || other.scannedProduct == _this.scannedProduct));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(products),const DeepCollectionEquality().hash(searchResults),const DeepCollectionEquality().hash(categories),const DeepCollectionEquality().hash(lowStockProducts),writeCount,errorMessage,scannedProduct);
+int get hashCode {
+  final _this = this as ProductState;
+  return Object.hash(runtimeType,_this.status,const DeepCollectionEquality().hash(_this.products),const DeepCollectionEquality().hash(_this.searchResults),const DeepCollectionEquality().hash(_this.categories),const DeepCollectionEquality().hash(_this.lowStockProducts),_this.writeCount,_this.errorMessage,_this.scannedProduct);
+}
 
 @override
 String toString() {
-  return 'ProductState(status: $status, products: $products, searchResults: $searchResults, categories: $categories, lowStockProducts: $lowStockProducts, writeCount: $writeCount, errorMessage: $errorMessage, scannedProduct: $scannedProduct)';
+  final _this = this as ProductState;
+  return 'ProductState(status: ${_this.status}, products: ${_this.products}, searchResults: ${_this.searchResults}, categories: ${_this.categories}, lowStockProducts: ${_this.lowStockProducts}, writeCount: ${_this.writeCount}, errorMessage: ${_this.errorMessage}, scannedProduct: ${_this.scannedProduct})';
 }
 
 
@@ -260,16 +265,18 @@ _$ProductStateCopyWith<_ProductState> get copyWith => __$ProductStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._products, _products)&&const DeepCollectionEquality().equals(other._searchResults, _searchResults)&&const DeepCollectionEquality().equals(other._categories, _categories)&&const DeepCollectionEquality().equals(other._lowStockProducts, _lowStockProducts)&&(identical(other.writeCount, writeCount) || other.writeCount == writeCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.scannedProduct, scannedProduct) || other.scannedProduct == scannedProduct));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.products, _products)&&const DeepCollectionEquality().equals(other.searchResults, _searchResults)&&const DeepCollectionEquality().equals(other.categories, _categories)&&const DeepCollectionEquality().equals(other.lowStockProducts, _lowStockProducts)&&(identical(other.writeCount, writeCount) || other.writeCount == writeCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.scannedProduct, scannedProduct) || other.scannedProduct == scannedProduct));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_products),const DeepCollectionEquality().hash(_searchResults),const DeepCollectionEquality().hash(_categories),const DeepCollectionEquality().hash(_lowStockProducts),writeCount,errorMessage,scannedProduct);
+int get hashCode {
+    return Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_products),const DeepCollectionEquality().hash(_searchResults),const DeepCollectionEquality().hash(_categories),const DeepCollectionEquality().hash(_lowStockProducts),writeCount,errorMessage,scannedProduct);
+}
 
 @override
 String toString() {
-  return 'ProductState(status: $status, products: $products, searchResults: $searchResults, categories: $categories, lowStockProducts: $lowStockProducts, writeCount: $writeCount, errorMessage: $errorMessage, scannedProduct: $scannedProduct)';
+    return 'ProductState(status: $status, products: $products, searchResults: $searchResults, categories: $categories, lowStockProducts: $lowStockProducts, writeCount: $writeCount, errorMessage: $errorMessage, scannedProduct: $scannedProduct)';
 }
 
 
