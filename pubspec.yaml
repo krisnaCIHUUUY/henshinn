@@ -100,22 +100,22 @@ flutter_launcher_icons:
   # inset default akan mengecilkannya dua kali.
   adaptive_icon_foreground_inset: 0
 
-  ios: true
-  # kotak penuh tanpa alpha: tile 1024 bersudut transparan meninggalkan garis hijau
-  # di tepi sudut setelah remove_alpha_ios, dan mask iOS lebih rapat dari sudut tile.
-  image_path_ios: "assets/henshin-logo/png/playstore-icon-512.png"
-  remove_alpha_ios: true # App Store menolak ikon beralpha
-  background_color_ios: "#006565"
+  # ios: true
+  # # kotak penuh tanpa alpha: tile 1024 bersudut transparan meninggalkan garis hijau
+  # # di tepi sudut setelah remove_alpha_ios, dan mask iOS lebih rapat dari sudut tile.
+  # image_path_ios: "assets/henshin-logo/png/playstore-icon-512.png"
+  # remove_alpha_ios: true # App Store menolak ikon beralpha
+  # background_color_ios: "#006565"
 
-  web:
-    generate: true
-    background_color: "#006565"
-    theme_color: "#006565"
+  # web:
+  #   generate: true
+  #   background_color: "#006565"
+  #   theme_color: "#006565"
   windows:
     generate: true
     icon_size: 48 # min:48, max:256, default: 48
-  macos:
-    generate: true
+  # macos:
+  #   generate: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
