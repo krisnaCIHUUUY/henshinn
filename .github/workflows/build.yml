@@ -80,11 +80,23 @@ jobs:
           echo "code=$BUILD" >> "$GITHUB_OUTPUT"
           echo "full=$NAME+$BUILD" >> "$GITHUB_OUTPUT"
           echo "Rilis: $NAME+$BUILD"
+      # Maven Central kadang membalas 429 (rate limit) ke runner GitHub, dan
+      # retry bawaan Flutter hanya menunggu 100 ms. Ulangi dengan jeda lebih
+      # panjang supaya gangguan jaringan sesaat tidak menggagalkan rilis.
       - name: Build APK
-        run: >-
-          flutter build apk --release
-          --build-name=${{ steps.version.outputs.name }}
-          --build-number=${{ steps.version.outputs.code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --build-name=${{ steps.version.outputs.name }} \
+              --build-number=${{ steps.version.outputs.code }}; then
+              exit 0
+            fi
+            echo "::warning::Build gagal (percobaan $attempt/3), mencoba lagi..."
+            sleep 30
+          done
+          exit 1
       # Flag build bisa saja tidak sampai ke manifest; periksa hasilnya sebelum
       # artefak dinamai dan diterbitkan.
       - name: Verifikasi versi di APK
