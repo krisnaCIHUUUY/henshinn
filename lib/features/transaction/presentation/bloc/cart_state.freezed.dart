@@ -27,16 +27,21 @@ $CartStateCopyWith<CartState> get copyWith => _$CartStateCopyWithImpl<CartState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.paymentAmount, paymentAmount) || other.paymentAmount == paymentAmount)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.lastTransactionId, lastTransactionId) || other.lastTransactionId == lastTransactionId));
+  final _this = this as CartState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartState&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.paymentAmount, _this.paymentAmount) || other.paymentAmount == _this.paymentAmount)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.lastTransactionId, _this.lastTransactionId) || other.lastTransactionId == _this.lastTransactionId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),paymentAmount,status,errorMessage,lastTransactionId);
+int get hashCode {
+  final _this = this as CartState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.paymentAmount,_this.status,_this.errorMessage,_this.lastTransactionId);
+}
 
 @override
 String toString() {
-  return 'CartState(items: $items, paymentAmount: $paymentAmount, status: $status, errorMessage: $errorMessage, lastTransactionId: $lastTransactionId)';
+  final _this = this as CartState;
+  return 'CartState(items: ${_this.items}, paymentAmount: ${_this.paymentAmount}, status: ${_this.status}, errorMessage: ${_this.errorMessage}, lastTransactionId: ${_this.lastTransactionId})';
 }
 
 
@@ -238,16 +243,18 @@ _$CartStateCopyWith<_CartState> get copyWith => __$CartStateCopyWithImpl<_CartSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CartState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.paymentAmount, paymentAmount) || other.paymentAmount == paymentAmount)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.lastTransactionId, lastTransactionId) || other.lastTransactionId == lastTransactionId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CartState&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.paymentAmount, paymentAmount) || other.paymentAmount == paymentAmount)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.lastTransactionId, lastTransactionId) || other.lastTransactionId == lastTransactionId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),paymentAmount,status,errorMessage,lastTransactionId);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),paymentAmount,status,errorMessage,lastTransactionId);
+}
 
 @override
 String toString() {
-  return 'CartState(items: $items, paymentAmount: $paymentAmount, status: $status, errorMessage: $errorMessage, lastTransactionId: $lastTransactionId)';
+    return 'CartState(items: $items, paymentAmount: $paymentAmount, status: $status, errorMessage: $errorMessage, lastTransactionId: $lastTransactionId)';
 }
 
 

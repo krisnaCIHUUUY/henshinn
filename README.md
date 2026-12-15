@@ -10,13 +10,30 @@ Banyak usaha kecil dan menengah (warung, kafe, toko retail) masih mencatat trans
 
 Henshin menghilangkan ketergantungan itu sepenuhnya. Tidak ada backend, tidak ada akun cloud, tidak ada sinkronisasi — hanya aplikasi kasir yang bekerja kapan pun dibutuhkan.
 
+## Pratinjau tampilan
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/kasir.png" width="200" alt="Layar Kasir"><br><b>Kasir</b></td>
+    <td align="center"><img src="docs/screenshots/pembayaran.png" width="200" alt="Layar Pembayaran"><br><b>Pembayaran</b></td>
+    <td align="center"><img src="docs/screenshots/struk.png" width="200" alt="Layar Struk"><br><b>Struk</b></td>
+    <td align="center"><img src="docs/screenshots/produk.png" width="200" alt="Layar Produk"><br><b>Produk</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tambah-produk.png" width="200" alt="Form Tambah Produk"><br><b>Tambah produk</b></td>
+    <td align="center"><img src="docs/screenshots/riwayat.png" width="200" alt="Layar Riwayat"><br><b>Riwayat</b></td>
+    <td align="center"><img src="docs/screenshots/laporan.png" width="200" alt="Layar Laporan"><br><b>Laporan</b></td>
+    <td align="center"><img src="docs/screenshots/pengaturan.png" width="200" alt="Layar Pengaturan"><br><b>Pengaturan</b></td>
+  </tr>
+</table>
+
 ## Fitur utama
 
-- **Transaksi kasir cepat** — pilih produk, hitung total dan kembalian otomatis, tanpa jeda loading
-- **Manajemen produk & stok** — CRUD produk lengkap dengan kategori, harga modal (HPP), dan stok otomatis berkurang per penjualan
-- **Riwayat & audit transaksi** — setiap transaksi tercatat lengkap dengan opsi void, membantu pemilik usaha mengaudit kinerja kasir
-- **Dashboard & laporan** — ringkasan penjualan harian, tren 7 hari, dan produk terlaris
-- **Cetak struk** — dukungan printer thermal Bluetooth, dengan opsi cetak ulang
+- **Transaksi kasir cepat** — pilih produk, hitung total dan kembalian otomatis, simpan penjualan dan kurangi stok dalam satu transaksi database
+- **Manajemen produk & stok** — CRUD produk lengkap dengan kategori, harga modal (HPP), stok, peringatan stok menipis, dan impor massal dari Excel
+- **Riwayat & audit transaksi** — setiap transaksi tercatat lengkap dengan opsi void ber-PIN, membantu pemilik usaha mengaudit kinerja kasir
+- **Laporan penjualan** — omzet per periode (hari ini, 7 hari, bulan ini), laba kotor yang dikunci PIN, dan produk terlaris
+- **Struk PDF** — struk dibuat sebagai PDF yang bisa dibagikan atau dicetak, dengan opsi cetak ulang dari riwayat
 - **Backup & restore manual** — satu-satunya safety net data karena aplikasi ini sepenuhnya offline
 - **Scan barcode** — tambah produk ke keranjang lewat kamera, tanpa perlu hardware scanner tambahan
 
@@ -29,7 +46,8 @@ Henshin menghilangkan ketergantungan itu sepenuhnya. Tidak ada backend, tidak ad
 | Database lokal | Drift (SQLite) |
 | Navigasi | go_router (StatefulShellRoute) |
 | Barcode scanner | mobile_scanner |
-| Cetak struk | esc_pos_bluetooth |
+| Struk PDF | pdf + share_plus |
+| Impor produk | excel_plus |
 | Arsitektur | Clean Architecture (presentation → domain → data) |
 
 Lihat [Arsitektur](#arsitektur) untuk detail lebih lanjut.
@@ -39,7 +57,7 @@ Lihat [Arsitektur](#arsitektur) untuk detail lebih lanjut.
 ### Prasyarat
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) versi stabil terbaru
-- Android Studio / Xcode (tergantung target platform)
+- Android Studio (target utama Android)
 - Perangkat fisik atau emulator dengan kamera (untuk fitur scan barcode)
 
 ### Instalasi
@@ -64,9 +82,6 @@ flutter run
 ```bash
 # Android
 flutter build apk --release
-
-# iOS
-flutter build ios --release
 ```
 
 ## Struktur project
@@ -75,18 +90,21 @@ Henshin mengikuti **Clean Architecture** dengan pemisahan tegas antar layer:
 
 ```
 lib/
-├── core/                # Database, tema, router, utilitas lintas fitur
+├── core/
+│   ├── database/         # Tabel Drift, DAO, migrasi
+│   ├── errors/           # Failure
+│   ├── router/           # Rute go_router
+│   ├── theme/            # Token warna, spacing, radius, tipografi
+│   ├── utils/            # Formatter rupiah, konstanta rute
+│   └── widgets/          # Widget reusable
 ├── features/
-│   ├── product/          # Manajemen produk & kategori
-│   │   ├── data/          # Repository implementation, model
-│   │   ├── domain/        # Entity, repository interface, usecase
-│   │   └── presentation/  # Bloc, screen, widget
-│   ├── transaction/       # Transaksi kasir & riwayat
-│   ├── cart/              # State keranjang (in-memory)
-│   ├── report/            # Laporan & dashboard
-│   ├── backup/             # Backup & restore data
-│   └── settings/           # Pengaturan toko & aplikasi
-└── shared/                # Widget & extension reusable
+│   ├── product/          # Produk, kategori, impor Excel
+│   ├── transaction/      # Kasir, keranjang, pembayaran, struk, riwayat, void
+│   ├── report/           # Laporan penjualan & produk terlaris
+│   └── setting/          # Pengaturan toko, PIN, backup & restore
+├── app.dart              # Shell + bottom navigation
+├── injection_container.dart  # Dependency injection (get_it)
+└── main.dart             # Entry point
 ```
 
 Setiap fitur mengikuti alur dependency satu arah: `presentation → domain ← data`. Domain layer tidak bergantung pada Drift atau library eksternal apa pun, sehingga business logic mudah diuji secara terpisah.

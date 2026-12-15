@@ -21,7 +21,7 @@ mixin _$CartEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartEvent);
 }
 
 
@@ -30,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'CartEvent()';
+    return 'CartEvent()';
 }
 
 
@@ -221,16 +221,18 @@ $CartItemAddedCopyWith<CartItemAdded> get copyWith => _$CartItemAddedCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartItemAdded&&(identical(other.product, product) || other.product == product));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartItemAdded&&(identical(other.product, product) || other.product == product));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,product);
+int get hashCode {
+    return Object.hash(runtimeType,product);
+}
 
 @override
 String toString() {
-  return 'CartEvent.itemAdded(product: $product)';
+    return 'CartEvent.itemAdded(product: $product)';
 }
 
 
@@ -288,16 +290,18 @@ $CartQtyChangedCopyWith<CartQtyChanged> get copyWith => _$CartQtyChangedCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartQtyChanged&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.qty, qty) || other.qty == qty));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartQtyChanged&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.qty, qty) || other.qty == qty));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,productId,qty);
+int get hashCode {
+    return Object.hash(runtimeType,productId,qty);
+}
 
 @override
 String toString() {
-  return 'CartEvent.qtyChanged(productId: $productId, qty: $qty)';
+    return 'CartEvent.qtyChanged(productId: $productId, qty: $qty)';
 }
 
 
@@ -355,16 +359,18 @@ $CartItemRemovedCopyWith<CartItemRemoved> get copyWith => _$CartItemRemovedCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartItemRemoved&&(identical(other.productId, productId) || other.productId == productId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartItemRemoved&&(identical(other.productId, productId) || other.productId == productId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,productId);
+int get hashCode {
+    return Object.hash(runtimeType,productId);
+}
 
 @override
 String toString() {
-  return 'CartEvent.itemRemoved(productId: $productId)';
+    return 'CartEvent.itemRemoved(productId: $productId)';
 }
 
 
@@ -416,7 +422,7 @@ class CartCleared implements CartEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartCleared);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartCleared);
 }
 
 
@@ -425,7 +431,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'CartEvent.cleared()';
+    return 'CartEvent.cleared()';
 }
 
 
@@ -453,16 +459,18 @@ $CartPaymentChangedCopyWith<CartPaymentChanged> get copyWith => _$CartPaymentCha
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartPaymentChanged&&(identical(other.amount, amount) || other.amount == amount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartPaymentChanged&&(identical(other.amount, amount) || other.amount == amount));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,amount);
+int get hashCode {
+    return Object.hash(runtimeType,amount);
+}
 
 @override
 String toString() {
-  return 'CartEvent.paymentChanged(amount: $amount)';
+    return 'CartEvent.paymentChanged(amount: $amount)';
 }
 
 
@@ -514,7 +522,7 @@ class CartCheckedOut implements CartEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CartCheckedOut);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CartCheckedOut);
 }
 
 
@@ -523,7 +531,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'CartEvent.checkedOut()';
+    return 'CartEvent.checkedOut()';
 }
 
 

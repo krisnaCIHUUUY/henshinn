@@ -21,7 +21,7 @@ mixin _$PinEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PinEvent);
 }
 
 
@@ -30,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'PinEvent()';
+    return 'PinEvent()';
 }
 
 
@@ -198,7 +198,7 @@ class PinStatusRequested implements PinEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinStatusRequested);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PinStatusRequested);
 }
 
 
@@ -207,7 +207,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'PinEvent.statusRequested()';
+    return 'PinEvent.statusRequested()';
 }
 
 
@@ -235,16 +235,18 @@ $PinCreatedCopyWith<PinCreated> get copyWith => _$PinCreatedCopyWithImpl<PinCrea
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinCreated&&(identical(other.pin, pin) || other.pin == pin));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PinCreated&&(identical(other.pin, pin) || other.pin == pin));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,pin);
+int get hashCode {
+    return Object.hash(runtimeType,pin);
+}
 
 @override
 String toString() {
-  return 'PinEvent.created(pin: $pin)';
+    return 'PinEvent.created(pin: $pin)';
 }
 
 
@@ -301,16 +303,18 @@ $PinSubmittedCopyWith<PinSubmitted> get copyWith => _$PinSubmittedCopyWithImpl<P
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PinSubmitted&&(identical(other.pin, pin) || other.pin == pin));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PinSubmitted&&(identical(other.pin, pin) || other.pin == pin));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,pin);
+int get hashCode {
+    return Object.hash(runtimeType,pin);
+}
 
 @override
 String toString() {
-  return 'PinEvent.submitted(pin: $pin)';
+    return 'PinEvent.submitted(pin: $pin)';
 }
 
 
